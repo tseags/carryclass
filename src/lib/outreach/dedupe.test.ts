@@ -74,6 +74,93 @@ describe("dedupeOutreachRows", () => {
     expect(contacts).toHaveLength(2);
   });
 
+  it("merges 2nd Amendment Firearms Academy alternate websites into one contact", () => {
+    const [c, ...rest] = dedupeOutreachRows([
+      row({
+        county: "contra-costa",
+        vendor_name: "2nd Amendment Firearms Academy",
+        website_url: "https://www.2afirearmsacademy.com/",
+        city: "Concord",
+        phone: "(707) 410-0389",
+        email: "contact@2afirearmsacademy.com",
+      }),
+      row({
+        county: "napa",
+        vendor_name: "2nd Amendment Firearms Academy LLC",
+        website_url: "https://2afirearms.com/",
+        city: "Concord",
+        phone: "(707) 410-0389",
+        email: "info@2afirearms.com",
+      }),
+    ]);
+    expect(rest).toHaveLength(0);
+    expect(c.counties).toEqual(["contra-costa", "napa"]);
+    expect(c.emails).toEqual(["contact@2afirearmsacademy.com", "info@2afirearms.com"]);
+    expect(c.dedupeKey).toBe("web:2afirearms.com");
+  });
+
+  it("merges Grover Group alternate websites into one contact", () => {
+    const [c, ...rest] = dedupeOutreachRows([
+      row({
+        county: "san-joaquin",
+        vendor_name: "Gover Group",
+        website_url: "https://gscov.biz/",
+        phone: "510-676-5076",
+      }),
+      row({
+        county: "santa-clara",
+        vendor_name: "Grover Group",
+        website_url: "https://ggccw.biz/",
+        city: "Tracy",
+        phone: "510-676-6076",
+        email: "anoop@ggccw.biz",
+      }),
+    ]);
+    expect(rest).toHaveLength(0);
+    expect(c.counties).toEqual(["san-joaquin", "santa-clara"]);
+    expect(c.dedupeKey).toBe("web:ggccw.biz");
+    expect(c.displayName).toMatch(/Grover|Gover/);
+  });
+
+  it("merges Called 2 Arms alternate websites into one multi-county contact", () => {
+    const [c, ...rest] = dedupeOutreachRows([
+      row({
+        county: "stanislaus",
+        vendor_name: "Called 2 Arms",
+        website_url: "https://www.stanislausccw.com/",
+        city: "Modesto",
+        phone: "209-522-4867",
+      }),
+      row({
+        county: "san-joaquin",
+        vendor_name: "Called 2 Arms Gun Range",
+        website_url: "https://www.called2armsgunrange.com/",
+        city: "Modesto",
+        phone: "209-575-4867",
+        email: "snte2@aol.com",
+      }),
+      row({
+        county: "merced",
+        vendor_name: "Called2Arms Gun Range",
+        website_url: "https://sintexsecurity.com/",
+        city: "Modesto",
+        phone: "559-790-3071",
+        email: "sintex2@aol.com",
+      }),
+      row({
+        county: "calaveras",
+        vendor_name: "Called2Arms Gun Range",
+        website_url: "https://sintexsecurity.com/",
+        city: "Modesto",
+      }),
+    ]);
+    expect(rest).toHaveLength(0);
+    expect(c.counties).toEqual(["calaveras", "merced", "san-joaquin", "stanislaus"]);
+    expect(c.sourceListingIds).toHaveLength(4);
+    expect(c.tags).toContain("multi-county");
+    expect(c.dedupeKey).toBe("web:called2armsgunrange.com");
+  });
+
   it("links website-less rows by phone", () => {
     const contacts = dedupeOutreachRows([
       row({ vendor_name: "Alpha", phone: "(530) 999-1822" }),
@@ -88,7 +175,8 @@ describe("dedupeOutreachRows", () => {
     const [blank] = dedupeOutreachRows([row({ website_url: "a.com" })]);
     expect(blank.tags).toContain("website-no-booking");
     const [inquiry] = dedupeOutreachRows([row({ website_url: "b.com", booking_capability: "inquiry_only" })]);
-    expect(inquiry.tags).toContain("website-no-booking");
+    expect(inquiry.tags).toContain("website-contact-form");
+    expect(inquiry.tags).not.toContain("website-no-booking");
   });
 
   it("treats any direct_booking row as booking-capable", () => {

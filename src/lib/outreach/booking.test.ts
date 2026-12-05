@@ -16,6 +16,18 @@ describe("applyWebsiteBooking", () => {
     expect(next.bookingCapability).toBe("direct_booking");
   });
 
+  it("maps contact form to inquiry_only", () => {
+    const next = applyWebsiteBooking(["website-no-booking"], "website-contact-form");
+    expect(next.tags).toContain("website-contact-form");
+    expect(next.bookingCapability).toBe("inquiry_only");
+  });
+
+  it("maps website-no-booking to none", () => {
+    const next = applyWebsiteBooking(["website-contact-form"], "website-no-booking");
+    expect(next.tags).toContain("website-no-booking");
+    expect(next.bookingCapability).toBe("none");
+  });
+
   it("maps no-website to a null capability", () => {
     const next = applyWebsiteBooking(["website-has-booking"], "no-website");
     expect(next.tags).toContain("no-website");

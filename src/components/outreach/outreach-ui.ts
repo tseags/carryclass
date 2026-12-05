@@ -6,6 +6,7 @@ import type { OutreachStageId } from "@/lib/outreach/sequence";
 
 export const TAG_LABELS: Record<string, string> = {
   "website-no-booking": "Website · no booking",
+  "website-contact-form": "Website · contact form (no booking)",
   "website-has-booking": "Website · has booking",
   "no-website": "No website",
   "multi-county": "Multi-county",

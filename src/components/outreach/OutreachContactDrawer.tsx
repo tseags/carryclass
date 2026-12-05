@@ -33,6 +33,7 @@ import {
   stagePill,
   websiteHost,
 } from "./outreach-ui";
+import { StarButton } from "./StarButton";
 
 type Detail = { contact: OutreachContactView; activities: OutreachActivityView[] };
 
@@ -153,9 +154,18 @@ export function OutreachContactDrawer({
         <div className="text-sm">
           <div className="border-b border-gray-100 px-5 py-4">
             <div className="flex flex-wrap items-center gap-2">
+              <StarButton
+                starred={c.starred}
+                onClick={() => patchContact("listing", { starred: !c.starred })}
+              />
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${stagePill(c.stage)}`}>
                 {STAGE_LABELS[c.stage]}
               </span>
+              {c.starred && (
+                <span className="rounded-full border border-[#C1440E]/20 bg-[#C1440E]/5 px-2 py-0.5 text-xs font-medium text-[#C1440E]">
+                  Good fit
+                </span>
+              )}
               {c.bookingTool && (
                 <span className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600">
                   {BOOKING_TOOL_LABELS[c.bookingTool as BookingTool] ?? c.bookingTool}

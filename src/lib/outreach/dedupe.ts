@@ -23,6 +23,7 @@ export interface OutreachSourceRow {
 
 export const OUTREACH_TAGS = [
   "website-no-booking",
+  "website-contact-form",
   "website-has-booking",
   "no-website",
   "multi-county",
@@ -78,6 +79,22 @@ const SHARED_HOSTS = new Set([
   "twitter.com",
   "x.com",
 ]);
+
+/**
+ * Alternate websites for the same business. Listing rows often keep old or
+ * county-specific domains; without this, each host becomes its own contact.
+ */
+const WEBSITE_EQUIVALENCE_GROUPS: string[][] = [
+  ["called2armsgunrange.com", "sintexsecurity.com", "stanislausccw.com"],
+  ["ggccw.biz", "gscov.biz"],
+  ["2afirearms.com", "2afirearmsacademy.com"],
+];
+
+const WEBSITE_EQUIVALENCE = new Map<string, string>();
+for (const group of WEBSITE_EQUIVALENCE_GROUPS) {
+  const canon = [...group].sort()[0];
+  for (const host of group) WEBSITE_EQUIVALENCE.set(host, canon);
+}
 
 function trim(value: string | null | undefined): string {
   return (value ?? "").trim();
@@ -201,6 +218,8 @@ export function dedupeOutreachRows(rows: OutreachSourceRow[]): DedupedOutreachCo
   usable.forEach((row, i) => {
     const web = websiteKey(row.website_url);
     link("web", web, i);
+    const equiv = web ? WEBSITE_EQUIVALENCE.get(web) : undefined;
+    if (equiv) link("web-equiv", equiv, i);
     if (!web) link("tel", phoneKey(row.phone), i);
     link("name", nameKey(row.vendor_name), i);
   });
@@ -270,7 +289,13 @@ function buildContact(group: OutreachSourceRow[]): DedupedOutreachContact {
 
   const tags: OutreachTag[] = [];
   if (website) {
-    tags.push(bookingCapability === "direct_booking" ? "website-has-booking" : "website-no-booking");
+    tags.push(
+      bookingCapability === "direct_booking"
+        ? "website-has-booking"
+        : bookingCapability === "inquiry_only"
+          ? "website-contact-form"
+          : "website-no-booking"
+    );
   } else {
     tags.push("no-website");
   }

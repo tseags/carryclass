@@ -27,7 +27,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 }
 
 /**
- * Body: `{ stage?, nextActionDay?, websiteBooking?, bookingTool? }`
+ * Body: `{ stage?, nextActionDay?, websiteBooking?, bookingTool?, starred? }`
  * nextActionDay is "YYYY-MM-DD" or null to clear.
  * bookingTool is a known tool id or null to clear.
  */
@@ -39,6 +39,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     nextActionDay?: string | null;
     websiteBooking?: string;
     bookingTool?: string | null;
+    starred?: boolean;
   };
 
   if (body.stage !== undefined && !OUTREACH_STAGES.includes(body.stage as OutreachStageId)) {
@@ -56,6 +57,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const listingPatch: {
     websiteBooking?: WebsiteBookingOption;
     bookingTool?: BookingTool | null;
+    starred?: boolean;
   } = {};
   if (body.websiteBooking !== undefined) {
     if (!isWebsiteBookingOption(body.websiteBooking)) {
@@ -69,6 +71,12 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     }
     listingPatch.bookingTool = body.bookingTool;
   }
+  if (body.starred !== undefined) {
+    if (typeof body.starred !== "boolean") {
+      return NextResponse.json({ error: "starred must be true or false" }, { status: 400 });
+    }
+    listingPatch.starred = body.starred;
+  }
 
   try {
     if (body.stage !== undefined || nextActionAt !== undefined) {
@@ -77,7 +85,11 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
         nextActionAt,
       });
     }
-    if (listingPatch.websiteBooking !== undefined || listingPatch.bookingTool !== undefined) {
+    if (
+      listingPatch.websiteBooking !== undefined ||
+      listingPatch.bookingTool !== undefined ||
+      listingPatch.starred !== undefined
+    ) {
       await updateOutreachListing(id, listingPatch);
     }
   } catch (e) {

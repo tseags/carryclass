@@ -14,10 +14,12 @@ import {
 import {
   BOOKING_TOOLS,
   BOOKING_TOOL_LABELS,
+  hasWebsiteNoDirectBooking,
   type BookingTool,
 } from "@/lib/outreach/booking";
 import { OUTREACH_TAGS } from "@/lib/outreach/dedupe";
 import { OutreachContactDrawer } from "./OutreachContactDrawer";
+import { StarButton } from "./StarButton";
 import { TAG_LABELS, selectClass, stagePill, websiteHost } from "./outreach-ui";
 
 const PAGE_SIZE = 25;
@@ -46,7 +48,13 @@ const VIEW_SUBTITLES: Record<ViewId, string> = {
   dnc: "Instructors you've marked do not contact.",
 };
 
-const STAT_TAGS = ["website-no-booking", "website-has-booking", "no-website", "multi-county"] as const;
+const STAT_TAGS = [
+  "website-no-booking",
+  "website-contact-form",
+  "website-has-booking",
+  "no-website",
+  "multi-county",
+] as const;
 
 interface Filters {
   query: string;
@@ -56,6 +64,7 @@ interface Filters {
   county: string | null;
   hasEmail: boolean;
   hasPhone: boolean;
+  starredOnly: boolean;
 }
 
 const EMPTY_FILTERS: Filters = {
@@ -66,6 +75,7 @@ const EMPTY_FILTERS: Filters = {
   county: null,
   hasEmail: false,
   hasPhone: false,
+  starredOnly: false,
 };
 
 function defaultFilters(view: ViewId): Filters {
@@ -76,11 +86,11 @@ function inView(c: OutreachContactView, view: ViewId, now: Date): boolean {
   const dnc = c.doNotContact || c.stage === "do_not_contact";
   if (view === "dnc") return dnc;
   if (dnc) return false;
-  if (view === "queue") return c.tags.includes("website-no-booking");
+  if (view === "queue") return hasWebsiteNoDirectBooking(c.tags);
   if (view === "due") {
     return (
       isDue(c.nextActionAt, now) ||
-      (c.stage === "not_contacted" && c.tags.includes("website-no-booking"))
+      (c.stage === "not_contacted" && hasWebsiteNoDirectBooking(c.tags))
     );
   }
   return true;
@@ -89,6 +99,7 @@ function inView(c: OutreachContactView, view: ViewId, now: Date): boolean {
 function matchesFilters(c: OutreachContactView, f: Filters): boolean {
   if (f.tag && !c.tags.includes(f.tag)) return false;
   if (f.bookingTool && c.bookingTool !== f.bookingTool) return false;
+  if (f.starredOnly && !c.starred) return false;
   if (f.stage && c.stage !== f.stage) return false;
   if (f.county && !c.counties.includes(f.county)) return false;
   if (f.hasEmail && c.emails.length === 0) return false;
@@ -176,16 +187,19 @@ export function OutreachDashboard({
     return [...slugs].sort((a, b) => getCountyDisplayName(a).localeCompare(getCountyDisplayName(b)));
   }, [contacts]);
 
+  const starredCount = useMemo(() => contacts.filter((c) => c.starred).length, [contacts]);
+
   const filtered = useMemo(() => {
     const rows = contacts.filter((c) => inView(c, view, now) && matchesFilters(c, filters));
-    if (view === "due") {
-      rows.sort((a, b) => {
+    rows.sort((a, b) => {
+      if (a.starred !== b.starred) return a.starred ? -1 : 1;
+      if (view === "due") {
         const ad = a.nextActionAt ?? "";
         const bd = b.nextActionAt ?? "";
         if (ad !== bd) return ad && bd ? ad.localeCompare(bd) : ad ? -1 : 1;
-        return a.displayName.localeCompare(b.displayName);
-      });
-    }
+      }
+      return a.displayName.localeCompare(b.displayName);
+    });
     return rows;
   }, [contacts, view, filters, now]);
 
@@ -206,6 +220,11 @@ export function OutreachDashboard({
       setFilters({ ...EMPTY_FILTERS, bookingTool: partial.bookingTool });
       return;
     }
+    if (partial.starredOnly) {
+      setView("all");
+      setFilters({ ...EMPTY_FILTERS, starredOnly: true });
+      return;
+    }
     setFilters((prev) => ({ ...prev, ...partial }));
   }
 
@@ -216,6 +235,25 @@ export function OutreachDashboard({
 
   function upsertContact(updated: OutreachContactView) {
     setContacts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+  }
+
+  async function toggleStar(contact: OutreachContactView) {
+    const next = !contact.starred;
+    setContacts((prev) => prev.map((c) => (c.id === contact.id ? { ...c, starred: next } : c)));
+    try {
+      const res = await fetch(`/api/outreach/contacts/${contact.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ starred: next }),
+      });
+      if (!res.ok) throw new Error();
+      const json = (await res.json()) as { contact: OutreachContactView };
+      if (json.contact) upsertContact(json.contact);
+    } catch {
+      setContacts((prev) =>
+        prev.map((c) => (c.id === contact.id ? { ...c, starred: contact.starred } : c))
+      );
+    }
   }
 
   async function runSync() {
@@ -428,6 +466,23 @@ export function OutreachDashboard({
                   ))}
                 </select>
 
+                <button
+                  type="button"
+                  onClick={() =>
+                    filters.starredOnly
+                      ? patch({ starredOnly: false })
+                      : patch({ starredOnly: true })
+                  }
+                  aria-pressed={filters.starredOnly}
+                  className={`rounded-lg border px-2.5 py-1.5 text-sm transition-colors ${
+                    filters.starredOnly
+                      ? "border-[#C1440E]/30 bg-[#C1440E]/5 font-medium text-[#C1440E]"
+                      : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                  }`}
+                >
+                  Starred{starredCount > 0 ? ` (${starredCount})` : ""}
+                </button>
+
                 {(["hasEmail", "hasPhone"] as const).map((key) => (
                   <button
                     key={key}
@@ -479,6 +534,7 @@ export function OutreachDashboard({
                     now={now}
                     selectedId={selectedId}
                     onSelect={setSelectedId}
+                    onToggleStar={toggleStar}
                   />
                   {filtered.length > visibleCount && (
                     <div className="mt-4 flex justify-center">
@@ -537,25 +593,31 @@ function ContactsTable({
   now,
   selectedId,
   onSelect,
+  onToggleStar,
 }: {
   contacts: OutreachContactView[];
   now: Date;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onToggleStar: (contact: OutreachContactView) => void;
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] table-fixed text-sm">
+      <table className="w-full min-w-[900px] table-fixed text-sm">
         <colgroup>
-          <col className="w-[26%]" />
+          <col className="w-[4%]" />
+          <col className="w-[24%]" />
           <col className="w-[14%]" />
           <col className="w-[14%]" />
-          <col className="w-[20%]" />
+          <col className="w-[18%]" />
           <col className="w-[12%]" />
           <col className="w-[14%]" />
         </colgroup>
         <thead>
           <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase tracking-wide text-gray-400">
+            <th className="!py-4 !pr-2">
+              <span className="sr-only">Star</span>
+            </th>
             <th className="!py-4 !pr-4">Instructor</th>
             <th className="!py-4 !pr-4">County</th>
             <th className="!py-4 !pr-4">Phone</th>
@@ -575,6 +637,9 @@ function ContactsTable({
                   selectedId === c.id ? "bg-[#C1440E]/5" : ""
                 }`}
               >
+                <td className="!py-5 !pr-2 align-top">
+                  <StarButton starred={c.starred} onClick={() => onToggleStar(c)} />
+                </td>
                 <td className="!py-5 !pr-4 align-top">
                   <p className="!m-0 font-medium leading-snug text-gray-900 line-clamp-2">{c.displayName}</p>
                   <p className="!m-0 !mt-0.5 text-xs leading-snug text-gray-500 line-clamp-1">

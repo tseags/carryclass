@@ -164,8 +164,8 @@ export default async function ForInstructorsPage({ searchParams }: PageProps) {
                   CarryClass
                 </h2>
                 <p className="for-instructors-section-sub">
-                  Optional online booking, a free instructor dashboard, and statewide visibility
-                  — built for CCW training, not a generic business listing.
+                  Online booking, a free instructor dashboard, and statewide visibility — built
+                  for CCW training, not a generic business listing.
                 </p>
               </div>
             </div>

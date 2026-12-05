@@ -31,6 +31,7 @@ export interface OutreachContactView {
   bookingCapability: string | null;
   bookingCapabilityLocked: boolean;
   bookingTool: string | null;
+  starred: boolean;
   directorySlug: string | null;
   tags: string[];
   stage: OutreachStageId;
@@ -67,6 +68,7 @@ export function toContactView(c: OutreachContact): OutreachContactView {
     bookingCapability: c.bookingCapability,
     bookingCapabilityLocked: c.bookingCapabilityLocked,
     bookingTool: c.bookingTool,
+    starred: c.starred,
     directorySlug: c.directorySlug,
     tags: c.tags,
     stage: c.stage,
@@ -180,6 +182,7 @@ export async function updateOutreachListing(
   input: {
     websiteBooking?: WebsiteBookingOption;
     bookingTool?: BookingTool | null;
+    starred?: boolean;
   }
 ): Promise<void> {
   const current = await loadContact(id);
@@ -187,6 +190,7 @@ export async function updateOutreachListing(
   let bookingCapability = current.bookingCapability;
   let bookingCapabilityLocked = current.bookingCapabilityLocked;
   let bookingTool = current.bookingTool;
+  let starred = current.starred;
 
   if (input.websiteBooking !== undefined) {
     if (!isWebsiteBookingOption(input.websiteBooking)) {
@@ -206,9 +210,13 @@ export async function updateOutreachListing(
     tags = applyBookingToolTag(tags, input.bookingTool);
   }
 
+  if (input.starred !== undefined) {
+    starred = input.starred;
+  }
+
   await prisma.outreachContact.update({
     where: { id: current.id },
-    data: { tags, bookingCapability, bookingCapabilityLocked, bookingTool },
+    data: { tags, bookingCapability, bookingCapabilityLocked, bookingTool, starred },
   });
 }
 

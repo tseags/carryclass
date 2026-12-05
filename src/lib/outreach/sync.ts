@@ -2,15 +2,15 @@
  * Refresh OutreachContact rows from `carry_class_vendor_data` (read only, via DATABASE_URL).
  *
  * Read-only count on 2026-10-29: 1,169 listing rows → 636 deduped CA instructors.
- *   website-no-booking 287 · website-has-booking 130 · no-website 219
+ *   website-no-booking 110 · website-contact-form 177 · website-has-booking 130 · no-website 219
  *   multi-county 225 · multi-location 28 · has-email 493 · no-email 143
  *   has-phone 621 · no-phone 15 · on-carryclass 0 · needs-review 259
- * website-no-booking by booking_capability: inquiry_only 177 · unclear 43 · none 16 · blank 51
+ * website-contact-form ← inquiry_only; website-no-booking ← unclear/none/blank
  *
  * Sync only rewrites derived listing fields and tags. Stage, next action,
- * do-not-contact, bookingTool, and activity are never touched. Curated tags in
- * PRESERVED_OUTREACH_TAGS (e.g. uscca) are kept when already present. When
- * bookingCapabilityLocked is set, website booking tags + capability stay put.
+ * do-not-contact, bookingTool, starred, and activity are never touched. Curated
+ * tags in PRESERVED_OUTREACH_TAGS (e.g. uscca) are kept when already present.
+ * When bookingCapabilityLocked is set, website booking tags + capability stay put.
  */
 
 import { prisma } from "@/lib/db";
