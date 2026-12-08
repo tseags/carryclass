@@ -27,8 +27,14 @@ const BENEFITS = [
   {
     title: "Free instructor dashboard",
     description:
-      "Run your classes from one free backend: automatic confirmation, reminder, and follow-up emails; real-time registrations; and one place to update your profile, pricing, and class details.",
+      "Run your classes from one free backend: real-time registrations, upcoming classes, and one place to update your profile, pricing, and class details.",
     icon: "dashboard",
+  },
+  {
+    title: "Free emails (confirmations, reminders, & follow ups)",
+    description:
+      "Are you sending emails to past students when their renewal is coming up? CarryClass handles booking confirmations, class reminders, and follow-ups automatically — so you stay top of mind without the busywork.",
+    icon: "emails",
   },
   {
     title: "Get more visibility",

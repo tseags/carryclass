@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 
-type BenefitIconName = "booking" | "dashboard" | "visibility";
+type BenefitIconName = "booking" | "dashboard" | "emails" | "visibility";
 
 export type InstructorBenefit = {
   title: string;
@@ -36,6 +36,10 @@ const SHOTS: Record<BenefitIconName, { src: string; alt: string }> = {
   dashboard: {
     src: "/images/for-instructors/dashboard-v2.png",
     alt: "Full instructor dashboard with registrations, the next class, and an upcoming payout.",
+  },
+  emails: {
+    src: "/images/for-instructors/emails.png",
+    alt: "Instructor email templates for confirmations, reminders, and follow-ups, with a renewal reminder toast.",
   },
   visibility: {
     src: "/images/for-instructors/visibility-listings-v4.png",
@@ -76,6 +80,15 @@ function BenefitIcon({ type }: { type: BenefitIconName }) {
         <rect x="3.5" y="4" width="7" height="5.5" rx="1.5" {...strokeProps} />
         <rect x="11.5" y="4" width="7" height="5.5" rx="1.5" {...strokeProps} />
         <rect x="3.5" y="12.5" width="15" height="5.5" rx="1.5" {...strokeProps} />
+      </svg>
+    );
+  }
+
+  if (type === "emails") {
+    return (
+      <svg {...svgProps}>
+        <rect x="3" y="5" width="16" height="12" rx="2" {...strokeProps} />
+        <path d="M3.5 7.5L11 12.5 18.5 7.5" {...strokeProps} />
       </svg>
     );
   }

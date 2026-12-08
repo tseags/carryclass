@@ -9,7 +9,7 @@ const port = 9334;
 const profile = "/tmp/ccw-benefit-chrome";
 const outDir = path.resolve(root, "../../public/images/for-instructors");
 
-const scenes = ["dashboard", "bookings", "visibility"];
+const scenes = ["dashboard", "bookings", "visibility", "emails"];
 
 function cdp(ws) {
   let id = 0;
