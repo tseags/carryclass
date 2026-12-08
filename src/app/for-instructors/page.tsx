@@ -21,7 +21,7 @@ const BENEFITS = [
   {
     title: "Accept bookings online",
     description:
-      `Claiming and updating your profile is free, and connecting Stripe is optional. Connecting Stripe allows students to book and pay from your profile. They pay a separate ${PLATFORM_SERVICE_FEE_PERCENT_LABEL} platform fee at checkout on top of your class price, so you keep 100% of what you charge.`,
+      `Claiming and updating your profile is free. Connecting your calendar and Stripe allows students to book and pay from your profile. They pay a separate ${PLATFORM_SERVICE_FEE_PERCENT_LABEL} platform fee at checkout on top of your class price, so you keep 100% of what you charge.`,
     icon: "booking",
   },
   {
