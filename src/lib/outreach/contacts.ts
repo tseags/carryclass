@@ -9,6 +9,11 @@ import {
   type WebsiteBookingOption,
 } from "./booking";
 import {
+  dispositionForManualCallStage,
+  isManualCallStage,
+  type OutreachReportEvent,
+} from "./report";
+import {
   defaultNextActionForStage,
   stageAfterCall,
   stageAfterEmail,
@@ -16,6 +21,8 @@ import {
   type OutreachStageId,
   type StageState,
 } from "./sequence";
+
+const IMPLIED_CALL_NOTE = "Logged from stage change (no call was recorded at the time).";
 
 export interface OutreachContactView {
   id: string;
@@ -98,6 +105,35 @@ export async function listOutreachContacts(): Promise<OutreachContactView[]> {
   return rows.map(toContactView);
 }
 
+/** Calls, emails, and stage changes for the reporting view. Notes stay on the contact. */
+export async function listOutreachReportEvents(): Promise<OutreachReportEvent[]> {
+  const rows = await prisma.outreachActivity.findMany({
+    where: { type: { in: ["call", "email", "stage_change"] } },
+    select: {
+      id: true,
+      contactId: true,
+      type: true,
+      occurredAt: true,
+      disposition: true,
+      toStage: true,
+    },
+    orderBy: { occurredAt: "asc" },
+  });
+  const events: OutreachReportEvent[] = [];
+  for (const row of rows) {
+    if (row.type !== "call" && row.type !== "email" && row.type !== "stage_change") continue;
+    events.push({
+      id: row.id,
+      contactId: row.contactId,
+      type: row.type,
+      occurredAt: row.occurredAt.toISOString(),
+      disposition: row.disposition,
+      toStage: row.toStage,
+    });
+  }
+  return events;
+}
+
 export async function getOutreachContact(id: string) {
   const contact = await prisma.outreachContact.findUnique({
     where: { id },
@@ -170,7 +206,86 @@ export async function updateOutreachStage(
       : input.stage && input.stage !== current.stage
         ? defaultNextActionForStage(input.stage)
         : current.nextActionAt;
-  await commit(current, { stage, nextActionAt }, null);
+  const stageChanged = stage !== current.stage;
+  // Dropdown to called / called_no_answer / follow_up means a call happened.
+  const now = new Date();
+  const callFromStage =
+    stageChanged && isManualCallStage(stage)
+      ? {
+          type: "call" as const,
+          disposition: dispositionForManualCallStage(stage),
+          body: "Logged from stage change",
+          occurredAt: now,
+        }
+      : null;
+  await commit(
+    current,
+    {
+      stage,
+      nextActionAt,
+      ...(callFromStage ? { lastContactedAt: now } : {}),
+    },
+    callFromStage
+  );
+}
+
+/**
+ * One-time repair: contacts that were moved to a call stage via the dropdown
+ * without "log a call" get matching call activities (and lastContactedAt).
+ */
+export async function backfillMissingOutreachCalls(): Promise<{
+  contacts: number;
+  calls: number;
+}> {
+  const rows = await prisma.outreachContact.findMany({
+    include: {
+      activities: {
+        where: { type: { in: ["call", "stage_change"] } },
+        orderBy: { occurredAt: "asc" },
+        select: { id: true, type: true, occurredAt: true, toStage: true },
+      },
+    },
+  });
+
+  let contactsUpdated = 0;
+  let callsCreated = 0;
+
+  for (const contact of rows) {
+    const hasCall = contact.activities.some((a) => a.type === "call");
+    if (hasCall) continue;
+    const stageCalls = contact.activities.filter(
+      (a) => a.type === "stage_change" && isManualCallStage(a.toStage)
+    );
+    if (stageCalls.length === 0) continue;
+
+    const creates = stageCalls.map((change) =>
+      prisma.outreachActivity.create({
+        data: {
+          contactId: contact.id,
+          type: "call",
+          disposition: dispositionForManualCallStage(change.toStage as "called" | "called_no_answer" | "follow_up"),
+          body: IMPLIED_CALL_NOTE,
+          occurredAt: change.occurredAt,
+        },
+      })
+    );
+    const lastAt = stageCalls[stageCalls.length - 1]!.occurredAt;
+    await prisma.$transaction([
+      ...creates,
+      ...(contact.lastContactedAt
+        ? []
+        : [
+            prisma.outreachContact.update({
+              where: { id: contact.id },
+              data: { lastContactedAt: lastAt },
+            }),
+          ]),
+    ]);
+    contactsUpdated += 1;
+    callsCreated += creates.length;
+  }
+
+  return { contacts: contactsUpdated, calls: callsCreated };
 }
 
 /**

@@ -8,6 +8,7 @@ export const OUTREACH_STAGES = [
   "follow_up",
   "replied",
   "interested",
+  "interested_lost",
   "not_interested",
   "claimed",
   "do_not_contact",
@@ -23,6 +24,7 @@ export const STAGE_LABELS: Record<OutreachStageId, string> = {
   follow_up: "Follow-up called",
   replied: "Replied",
   interested: "Interested",
+  interested_lost: "Interested - lost",
   not_interested: "Not interested",
   claimed: "Claimed",
   do_not_contact: "Do not contact",
@@ -42,7 +44,12 @@ export const DISPOSITION_LABELS: Record<CallDisposition, string> = {
 export const DAYS_CALL_TO_EMAIL = 3;
 export const DAYS_EMAIL_TO_FOLLOW_UP = 4;
 
-const CLOSED_STAGES = new Set<OutreachStageId>(["not_interested", "claimed", "do_not_contact"]);
+const CLOSED_STAGES = new Set<OutreachStageId>([
+  "interested_lost",
+  "not_interested",
+  "claimed",
+  "do_not_contact",
+]);
 
 /**
  * A Pacific calendar day stored as 17:00 UTC (9–10am Pacific), so the instant
@@ -130,6 +137,7 @@ export function suggestedStep(stage: OutreachStageId): string {
       return "Reply to them";
     case "interested":
       return "Help them claim their listing";
+    case "interested_lost":
     case "not_interested":
     case "claimed":
     case "do_not_contact":

@@ -63,7 +63,7 @@ export function OutreachContactDrawer({
 }: {
   contact: OutreachContactView | null;
   onClose: () => void;
-  onContactChange: (contact: OutreachContactView) => void;
+  onContactChange: (contact: OutreachContactView, activities?: OutreachActivityView[]) => void;
   voiceMissing: string[];
   zohoMissing: string[];
   callerId: string | null;
@@ -92,7 +92,7 @@ export function OutreachContactDrawer({
 
   const apply = useCallback(
     (detail: Detail) => {
-      onContactChange(detail.contact);
+      onContactChange(detail.contact, detail.activities);
       setActivities(detail.activities);
     },
     [onContactChange]

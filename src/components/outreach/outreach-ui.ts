@@ -41,6 +41,8 @@ export function stagePill(stage: OutreachStageId): string {
       return "bg-emerald-50 text-emerald-700";
     case "claimed":
       return "bg-blue-50 text-blue-700";
+    case "interested_lost":
+      return "bg-amber-50 text-amber-800";
     case "not_interested":
     case "do_not_contact":
       return "bg-gray-100 text-gray-400";

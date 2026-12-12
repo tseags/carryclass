@@ -198,6 +198,7 @@ enum OutreachStage {
   follow_up
   replied
   interested
+  interested_lost
   not_interested
   claimed
   do_not_contact

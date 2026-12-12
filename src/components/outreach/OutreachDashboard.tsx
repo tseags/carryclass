@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getCountyDisplayName } from "@/data/counties";
-import type { OutreachContactView } from "@/lib/outreach/contacts";
+import type { OutreachActivityView, OutreachContactView } from "@/lib/outreach/contacts";
+import { buildOutreachReport, toReportEvent, type OutreachReportEvent } from "@/lib/outreach/report";
 import {
   OUTREACH_STAGES,
   STAGE_LABELS,
@@ -19,12 +20,13 @@ import {
 } from "@/lib/outreach/booking";
 import { OUTREACH_TAGS } from "@/lib/outreach/dedupe";
 import { OutreachContactDrawer } from "./OutreachContactDrawer";
+import { OutreachReport } from "./OutreachReport";
 import { StarButton } from "./StarButton";
 import { TAG_LABELS, selectClass, stagePill, websiteHost } from "./outreach-ui";
 
 const PAGE_SIZE = 25;
 
-type ViewId = "due" | "queue" | "all" | "dnc";
+type ViewId = "due" | "queue" | "all" | "report" | "dnc";
 
 const VIEWS: { id: ViewId; label: string; path: string }[] = [
   { id: "due", label: "Due today", path: "M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" },
@@ -38,6 +40,11 @@ const VIEWS: { id: ViewId; label: string; path: string }[] = [
     label: "All instructors",
     path: "M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z",
   },
+  {
+    id: "report",
+    label: "Reporting",
+    path: "M4 19V9M10 19V4M16 19v-6M3 20h18",
+  },
   { id: "dnc", label: "Do not contact", path: "M18.36 5.64A9 9 0 115.64 18.36 9 9 0 0118.36 5.64zM5.64 5.64l12.72 12.72" },
 ];
 
@@ -45,6 +52,7 @@ const VIEW_SUBTITLES: Record<ViewId, string> = {
   due: "Calls and emails due today, plus everyone in the website · no booking queue not yet called.",
   queue: "Call instructors who have a website and no booking.",
   all: "Every California CCW instructor in the directory.",
+  report: "Live totals from the calls, emails, and stages you log.",
   dnc: "Instructors you've marked do not contact.",
 };
 
@@ -83,6 +91,7 @@ function defaultFilters(view: ViewId): Filters {
 }
 
 function inView(c: OutreachContactView, view: ViewId, now: Date): boolean {
+  if (view === "report") return false;
   const dnc = c.doNotContact || c.stage === "do_not_contact";
   if (view === "dnc") return dnc;
   if (dnc) return false;
@@ -145,6 +154,7 @@ function NavIcon({ active, path }: { active: boolean; path: string }) {
 
 export function OutreachDashboard({
   initialContacts,
+  initialEvents,
   firstName,
   imageUrl,
   voiceMissing,
@@ -152,6 +162,7 @@ export function OutreachDashboard({
   callerId,
 }: {
   initialContacts: OutreachContactView[];
+  initialEvents: OutreachReportEvent[];
   firstName: string;
   imageUrl: string | null;
   voiceMissing: string[];
@@ -159,6 +170,7 @@ export function OutreachDashboard({
   callerId: string | null;
 }) {
   const [contacts, setContacts] = useState(initialContacts);
+  const [events, setEvents] = useState(initialEvents);
   const [view, setView] = useState<ViewId>("queue");
   const [filters, setFilters] = useState<Filters>(defaultFilters("queue"));
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -169,11 +181,19 @@ export function OutreachDashboard({
 
   useEffect(() => setVisibleCount(PAGE_SIZE), [filters, view]);
 
+  const report = useMemo(() => buildOutreachReport(contacts, events), [contacts, events]);
+
   const viewCounts = useMemo(() => {
-    const counts = { due: 0, queue: 0, all: 0, dnc: 0 } as Record<ViewId, number>;
-    for (const c of contacts) for (const v of VIEWS) if (inView(c, v.id, now)) counts[v.id] += 1;
+    const counts = { due: 0, queue: 0, all: 0, report: 0, dnc: 0 } as Record<ViewId, number>;
+    for (const c of contacts) {
+      for (const v of VIEWS) {
+        if (v.id === "report") continue;
+        if (inView(c, v.id, now)) counts[v.id] += 1;
+      }
+    }
+    counts.report = report.contacted;
     return counts;
-  }, [contacts, now]);
+  }, [contacts, now, report.contacted]);
 
   const tagCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -233,8 +253,14 @@ export function OutreachDashboard({
     setFilters({ ...EMPTY_FILTERS, tag: filters.tag === tag && view === "all" ? null : tag });
   }
 
-  function upsertContact(updated: OutreachContactView) {
+  function upsertContact(updated: OutreachContactView, activities?: OutreachActivityView[]) {
     setContacts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    if (!activities) return;
+    const next = activities.flatMap((activity) => {
+      const event = toReportEvent(updated.id, activity);
+      return event ? [event] : [];
+    });
+    setEvents((prev) => [...prev.filter((event) => event.contactId !== updated.id), ...next]);
   }
 
   async function toggleStar(contact: OutreachContactView) {
@@ -318,7 +344,11 @@ export function OutreachDashboard({
       </aside>
 
       <main className="min-w-0 flex-1 bg-white">
-        <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+        <div
+          className={`mx-auto px-5 py-8 sm:px-8 ${
+            view === "report" ? "max-w-none" : "max-w-7xl"
+          }`}
+        >
           <div className="space-y-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -353,6 +383,15 @@ export function OutreachDashboard({
               </select>
             </label>
 
+            {view === "report" ? (
+              <OutreachReport
+                report={report}
+                now={now}
+                selectedId={selectedId}
+                onOpenContact={setSelectedId}
+              />
+            ) : (
+              <>
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {STAT_TAGS.map((tag) => {
                 const on = view === "all" && filters.tag === tag;
@@ -550,6 +589,8 @@ export function OutreachDashboard({
                 </>
               )}
             </section>
+              </>
+            )}
           </div>
         </div>
       </main>
