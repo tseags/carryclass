@@ -21,10 +21,16 @@ import { JsonLd } from "@/components/JsonLd";
 import { buildVendorWebsiteUrl } from "@/lib/vendor-website-url";
 import { VendorWebsiteLink } from "@/components/VendorWebsiteLink";
 import { AvailableClasses } from "@/components/instructors/AvailableClasses";
+import { VendorPhotoGrid } from "@/components/VendorPhotoGrid";
 import { directoryCcwCards } from "@/lib/instructor-catalog";
 import { getOnboardingPublicCatalog } from "@/lib/public-instructor-classes";
 import { getVendorProfileBySlug } from "@/lib/onboarding-db";
 import { resolveWhatToBringItems } from "@/lib/what-to-bring";
+import {
+  isProductDemoDirectLinkOnly,
+  productDemoRobots,
+} from "@/lib/product-demo-profile";
+import { normalizePrimaryLocation } from "@/lib/normalize-primary-location";
 
 /** Cache public profiles for 24h — crawlers and repeat visitors avoid repeated full DB reads. */
 export const revalidate = 86400;
@@ -64,6 +70,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description,
     path: `/instructors/${vendor.slug}`,
     imageUrl: vendor.imageUrl ?? null,
+    ...(isProductDemoDirectLinkOnly(vendor) ? { robots: productDemoRobots() } : {}),
   });
 }
 
@@ -107,6 +114,17 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
   const whatToBringItems = resolveWhatToBringItems(onboardingProfile?.what_to_bring);
   const profileCcw = publishedCatalog ? publishedCatalog.ccw : directoryCcwCards(vendor);
   const profileOther = publishedCatalog?.other ?? [];
+  const galleryPhotos = [
+    ...new Set(
+      [
+        ...(onboardingProfile?.gallery_urls ?? []),
+        ...(vendor.photos ?? []),
+      ]
+        .map((url) => url?.trim())
+        .filter((url): url is string => Boolean(url))
+    ),
+  ];
+  const isProductDemo = isProductDemoDirectLinkOnly(vendor);
   const tabHref = (tab: VendorTab) => `/instructors/${vendor.slug}?tab=${tab}`;
   const aboutIntro = vendor.description
     ? vendor.description
@@ -153,9 +171,30 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
     ? buildVendorWebsiteUrl(vendor.website, { vendorSlug: vendor.slug, placement: "contact" })
     : null;
 
+  const profileLocationRaw = onboardingProfile?.address ?? vendor.address;
+  const profileLocation = normalizePrimaryLocation(profileLocationRaw);
+  const hasStreetAddress = profileLocation?.kind === "street";
+  const mapCity =
+    profileLocation?.kind === "area"
+      ? profileLocation.city || vendor.city
+      : vendor.city;
+  const mapCounty =
+    profileLocation?.kind === "area"
+      ? profileLocation.countySlug || vendor.county
+      : vendor.county;
+  const mapAddress = hasStreetAddress
+    ? profileLocation?.streetAddress || profileLocationRaw || undefined
+    : undefined;
+  const heroLocationCity =
+    profileLocation?.kind === "area"
+      ? profileLocation.city || vendor.city
+      : vendor.city;
+  const heroLocationCounty =
+    profileLocation?.countySlug || vendor.county;
+
   return (
     <div className="min-h-screen bg-white">
-      <JsonLd data={vendorLocalBusinessJsonLd(vendor)} />
+      {!isProductDemo && <JsonLd data={vendorLocalBusinessJsonLd(vendor)} />}
       <Header />
       {/* Hero: full-width grey bar from below header; breadcrumb + content inside */}
       <section className="vendor-profile-hero relative left-1/2 -translate-x-1/2 w-screen pb-8 sm:pb-10 !bg-[#141413]">
@@ -190,12 +229,18 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
                 >
                   <path fillRule="evenodd" d="M11.54 22.351l.07.04.028.016a.76.76 0 00.723 0l.028-.015.071-.041a16.975 16.975 0 001.144-.742 19.58 19.58 0 002.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 00-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 002.682 2.282 16.975 16.975 0 001.145.742zM12 13.5a3 3 0 100-6 3 3 0 000 6z" clipRule="evenodd" />
                 </svg>
-                {vendor.address ? (
+                {hasStreetAddress ? (
                   <>
-                    <strong className="font-semibold !text-[#b0aea5]">{vendor.city}, {vendor.state} |</strong>{" "}{vendor.address}
+                    <strong className="font-semibold !text-[#b0aea5]">{heroLocationCity}, {vendor.state} |</strong>{" "}
+                    {mapAddress}
                   </>
                 ) : (
-                  <strong className="font-semibold !text-[#b0aea5]">{vendor.city}, {getCountyDisplayName(vendor.county)} County</strong>
+                  <strong className="font-semibold !text-[#b0aea5]">
+                    {heroLocationCity}
+                    {heroLocationCounty
+                      ? `, ${getCountyDisplayName(heroLocationCounty)} County`
+                      : `, ${vendor.state || "CA"}`}
+                  </strong>
                 )}
               </p>
               {vendor.acceptsBookings ? (
@@ -227,10 +272,10 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
             >
               <VendorHeroMapDynamic
                 vendorName={vendor.name}
-                city={vendor.city}
-                county={vendor.county}
+                city={mapCity}
+                county={mapCounty}
                 state={vendor.state}
-                address={vendor.address}
+                address={mapAddress}
               />
             </div>
           </div>
@@ -292,6 +337,10 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
                       </p>
                     )}
                   </div>
+
+                  {galleryPhotos.length > 0 && (
+                    <VendorPhotoGrid photos={galleryPhotos} vendorName={vendor.name} />
+                  )}
 
                   <AvailableClasses
                     slug={vendor.slug}

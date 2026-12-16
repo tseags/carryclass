@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 interface Props {
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   className?: string;
   placeholder?: string;
   id?: string;
@@ -22,7 +23,7 @@ type Suggestion = {
  * (/api/places/autocomplete). Shows live address suggestions as the user types
  * and falls back to a plain text input when no suggestions are available.
  */
-export function LocationInput({ value, onChange, className, placeholder, id }: Props) {
+export function LocationInput({ value, onChange, onBlur, className, placeholder, id }: Props) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -107,6 +108,10 @@ export function LocationInput({ value, onChange, className, placeholder, id }: P
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => suggestions.length > 0 && setOpen(true)}
+        onBlur={() => {
+          setOpen(false);
+          onBlur?.();
+        }}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         autoComplete="off"

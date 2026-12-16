@@ -55,6 +55,15 @@ describe("getVendorMapLocationInputs", () => {
     const inputs = getVendorMapLocationInputs(makeVendor());
     expect(inputs).toEqual([{ city: "Irvine", county: "orange", state: "CA" }]);
   });
+
+  it("demotes city/county-only address values to area location inputs", () => {
+    const inputs = getVendorMapLocationInputs(
+      makeVendor({ address: "Oceanside, CA", city: "Irvine", county: "orange" })
+    );
+    expect(inputs).toEqual([
+      { city: "Oceanside", county: "orange", state: "CA" },
+    ]);
+  });
 });
 
 describe("resolveVendorMapPins", () => {

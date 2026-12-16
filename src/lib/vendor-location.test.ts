@@ -36,6 +36,25 @@ describe("resolveVendorLocation", () => {
     expect(geocode).toHaveBeenCalledWith("San Francisco, CA, USA");
   });
 
+  it("treats city/county-only primary address as area geocode, not a street pin", async () => {
+    const geocode = vi
+      .fn<(_: string) => Promise<[number, number] | null>>()
+      .mockImplementation(async (query) => {
+        if (query === "Oceanside, CA, USA") return [33.1959, -117.3795];
+        return null;
+      });
+
+    const result = await resolveVendorLocation(
+      { address: "oceanside", city: "Wrong City", county: "san-diego", state: "CA" },
+      { geocode }
+    );
+
+    expect(result.source).toBe("city-geocode");
+    expect(result.coordinates).toEqual([33.1959, -117.3795]);
+    expect(geocode).toHaveBeenCalledWith("Oceanside, CA, USA");
+    expect(geocode).not.toHaveBeenCalledWith(expect.stringContaining("oceanside, Wrong City"));
+  });
+
   it("uses county center when city is missing", async () => {
     const geocode = vi.fn<(_: string) => Promise<[number, number] | null>>().mockResolvedValue(null);
 

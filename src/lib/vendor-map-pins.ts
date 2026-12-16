@@ -2,6 +2,7 @@ import { getCountyDisplayName } from "@/data/counties";
 import type { Coordinates } from "@/data/vendor-coordinates";
 import type { Vendor } from "@/types";
 import {
+  demoteAreaOnlyAddress,
   resolveVendorLocation,
   type ResolveVendorLocationDeps,
   type VendorLocationInput,
@@ -38,23 +39,27 @@ export function getVendorMapLocationInputs(vendor: Vendor): VendorLocationInput[
   };
 
   if (vendor.address?.trim()) {
-    add({
-      address: vendor.address.trim(),
-      city: vendor.city,
-      county: vendor.county,
-      state,
-    });
+    add(
+      demoteAreaOnlyAddress({
+        address: vendor.address.trim(),
+        city: vendor.city,
+        county: vendor.county,
+        state,
+      })
+    );
   }
 
   for (const block of vendor.countyContacts ?? []) {
     if (!block.address?.trim()) continue;
     const county = block.counties[0] ?? vendor.county;
-    add({
-      address: block.address.trim(),
-      city: block.city ?? vendor.city,
-      county,
-      state,
-    });
+    add(
+      demoteAreaOnlyAddress({
+        address: block.address.trim(),
+        city: block.city ?? vendor.city,
+        county,
+        state,
+      })
+    );
   }
 
   if (inputs.length === 0) {

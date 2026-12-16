@@ -8,6 +8,10 @@ import { CALIFORNIA_COUNTIES, COUNTY_DISPLAY_NAMES } from "@/data/counties";
 import { LocationInput } from "@/components/dashboard/LocationInput";
 import type { CountyContactFields, CountyContactsMap } from "@/lib/county-contacts";
 import { parseWebsiteInput } from "@/lib/vendor-website-url";
+import {
+  normalizeCountyField,
+  normalizePrimaryLocation,
+} from "@/lib/normalize-primary-location";
 import { WhatToBringFields, type WhatToBringFieldsHandle } from "@/components/onboarding/WhatToBringFields";
 
 const BADGE_OPTIONS = [
@@ -322,10 +326,38 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
     normalizeWebsiteField();
   }
 
+  function normalizeAddressField(): string {
+    const normalized = normalizePrimaryLocation(form.address);
+    const next = normalized?.display ?? form.address.trim();
+    if (next !== form.address) {
+      setForm((f) => ({ ...f, address: next }));
+    }
+    return next;
+  }
+
+  function normalizeCountyInputField(): string {
+    const next = normalizeCountyField(form.county);
+    if (next !== form.county) {
+      setForm((f) => ({ ...f, county: next }));
+    }
+    return next;
+  }
+
+  function handleAddressBlur() {
+    normalizeAddressField();
+  }
+
+  function handleCountyBlur() {
+    normalizeCountyInputField();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const website = normalizeWebsiteField();
     if (website === false) return;
+
+    const address = normalizeAddressField();
+    const county = normalizeCountyInputField();
 
     const whatToBring = whatToBringRef.current?.collect();
     if (!whatToBring?.ok) {
@@ -345,8 +377,8 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
           phone: form.phone,
           email: form.email,
           website,
-          address: form.address,
-          county: form.county,
+          address,
+          county,
           countiesServed: form.countiesServed,
           countyContacts: form.countyContacts,
           bio: form.bio,
@@ -374,8 +406,8 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
           phone: form.phone || null,
           email: form.email || null,
           website,
-          address: form.address || null,
-          county: form.county || null,
+          address: address || null,
+          county: county || null,
           counties_served: form.countiesServed,
           county_contacts: form.countyContacts,
           bio: form.bio || null,
@@ -442,7 +474,7 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
               placeholder="you@example.com"
             />
           </Field>
-          <Field label="Website" error={websiteError}>
+          <Field label="Website (optional)" error={websiteError}>
             <input
               type="text"
               inputMode="url"
@@ -458,12 +490,17 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
               placeholder="mysite.com or https://mysite.com"
             />
           </Field>
-          <Field label="Primary address" className="sm:col-span-2">
+          <Field
+            label="Primary address"
+            hint="(list your county or city if you do not have a dedicated classroom)"
+            className="sm:col-span-2"
+          >
             <LocationInput
               value={form.address}
               onChange={(address) => setForm((f) => ({ ...f, address }))}
+              onBlur={handleAddressBlur}
               className="input-field"
-              placeholder="Street address, city, CA ZIP"
+              placeholder="Street address, or city/county (e.g. Oceanside, CA)"
             />
           </Field>
           <Field label="County">
@@ -471,6 +508,7 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
               type="text"
               value={form.county}
               onChange={(e) => setForm((f) => ({ ...f, county: e.target.value }))}
+              onBlur={handleCountyBlur}
               className="input-field"
               placeholder="e.g. Los Angeles"
             />
@@ -953,12 +991,14 @@ export function Step1Profile({ vendor, prefilled, mode = "onboarding", onSaved }
 
 function Field({
   label,
+  hint,
   required,
   error,
   className,
   children,
 }: {
   label: string;
+  hint?: string;
   required?: boolean;
   error?: string;
   className?: string;
@@ -969,6 +1009,9 @@ function Field({
       <label className="block text-sm font-medium text-zinc-700 mb-1.5">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
+        {hint && (
+          <span className="ml-1.5 font-normal text-zinc-500">{hint}</span>
+        )}
       </label>
       {children}
       {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}

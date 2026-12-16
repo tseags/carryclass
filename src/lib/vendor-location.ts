@@ -4,12 +4,28 @@ import {
   getCoordinatesForCounty,
   type Coordinates,
 } from "@/data/vendor-coordinates";
+import { normalizePrimaryLocation } from "@/lib/normalize-primary-location";
 
 export interface VendorLocationInput {
   address?: string;
   city?: string;
   county?: string;
   state?: string;
+}
+
+/**
+ * City/county-only primary address values (e.g. "Oceanside, CA") should drive
+ * area geocoding — not a street pin. Street addresses stay as-is.
+ */
+export function demoteAreaOnlyAddress(input: VendorLocationInput): VendorLocationInput {
+  const normalized = normalizePrimaryLocation(input.address);
+  if (!normalized || normalized.kind !== "area") return input;
+  return {
+    ...input,
+    address: undefined,
+    city: normalized.city || input.city,
+    county: normalized.countySlug || input.county,
+  };
 }
 
 export type VendorLocationSource =
@@ -49,10 +65,11 @@ export function buildVendorLocationQueries(input: VendorLocationInput): {
   countyQuery: string;
   googleMapsQuery: string;
 } {
-  const address = clean(input.address);
-  const city = clean(input.city);
-  const countySlug = clean(input.county);
-  const state = clean(input.state) || "CA";
+  const demoted = demoteAreaOnlyAddress(input);
+  const address = clean(demoted.address);
+  const city = clean(demoted.city);
+  const countySlug = clean(demoted.county);
+  const state = clean(demoted.state) || "CA";
   const countyName = countySlug ? getCountyDisplayName(countySlug) : "";
 
   const addressQuery = address
@@ -77,9 +94,10 @@ export async function resolveVendorLocation(
   input: VendorLocationInput,
   deps: ResolveVendorLocationDeps
 ): Promise<VendorLocationResolution> {
-  const city = clean(input.city);
-  const county = clean(input.county);
-  const { geocodeQueries, countyQuery, googleMapsQuery } = buildVendorLocationQueries(input);
+  const demoted = demoteAreaOnlyAddress(input);
+  const city = clean(demoted.city);
+  const county = clean(demoted.county);
+  const { geocodeQueries, countyQuery, googleMapsQuery } = buildVendorLocationQueries(demoted);
 
   for (const locationQuery of geocodeQueries) {
     try {
@@ -103,7 +121,7 @@ export async function resolveVendorLocation(
       return {
         coordinates: cityCenter,
         source: "city-center",
-        resolvedQuery: joinQuery([city, clean(input.state) || "CA", "USA"]),
+        resolvedQuery: joinQuery([city, clean(demoted.state) || "CA", "USA"]),
         googleMapsQuery,
       };
     }

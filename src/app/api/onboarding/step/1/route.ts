@@ -6,6 +6,10 @@ import { normalizeCountiesServed } from "@/data/counties";
 import { normalizeCountyContacts } from "@/lib/county-contacts";
 import { parseWebsiteInput } from "@/lib/vendor-website-url";
 import { normalizeWhatToBring } from "@/lib/what-to-bring";
+import {
+  normalizeCountyField,
+  normalizePrimaryLocation,
+} from "@/lib/normalize-primary-location";
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -20,6 +24,17 @@ export async function POST(req: NextRequest) {
   if (!websiteResult.ok) {
     return NextResponse.json({ error: websiteResult.error }, { status: 400 });
   }
+
+  const addressNormalized = normalizePrimaryLocation(
+    typeof body.address === "string" ? body.address : null
+  );
+  const address =
+    addressNormalized?.display ??
+    (typeof body.address === "string" ? body.address.trim() || null : null);
+  const county =
+    typeof body.county === "string"
+      ? normalizeCountyField(body.county) || null
+      : null;
 
   let whatToBring: string[] | undefined;
   if (body.whatToBring !== undefined) {
@@ -48,8 +63,8 @@ export async function POST(req: NextRequest) {
     phone: body.phone ?? null,
     email: body.email ?? null,
     website: websiteResult.value,
-    address: body.address ?? null,
-    county: body.county ?? null,
+    address,
+    county,
     counties_served: countiesServed,
     county_contacts: countyContactsNormalized.contacts,
     bio: body.bio ?? null,

@@ -15,6 +15,10 @@ import {
 } from "@/lib/instructor-catalog";
 import { getOnboardingPublicCatalog } from "@/lib/public-instructor-classes";
 import { pageMetadata } from "@/lib/seo";
+import {
+  isProductDemoDirectLinkOnly,
+  productDemoRobots,
+} from "@/lib/product-demo-profile";
 import type { Metadata } from "next";
 
 export const revalidate = 86400;
@@ -31,6 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `Class — ${vendor.name}`,
     description: `Class details and price for ${vendor.name}.`,
     path: `/instructors/${vendor.slug}/classes/${classKey}`,
+    ...(isProductDemoDirectLinkOnly(vendor) ? { robots: productDemoRobots() } : {}),
   });
 }
 

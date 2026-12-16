@@ -9,6 +9,7 @@ import type {
   VendorClassType,
   VendorProfile,
 } from "@/lib/onboarding-db";
+import { normalizePrimaryLocation } from "@/lib/normalize-primary-location";
 
 /** Patch applied to claimed `carry_class_vendor_data` rows on instructor publish. */
 export type CarryClassListingPublishPatch = {
@@ -216,12 +217,19 @@ export function buildListingPatch(
 ): CarryClassListingPublishPatch {
   const pricing = deriveClassPricing(classTypes);
   const stripeConnectAccountId = trimOrNull(profile.stripe_account_id);
+  const location = normalizePrimaryLocation(profile.address);
+  // Area-only values (city/county) stay stored so the profile map can center
+  // on that place — they are demoted away from street-pin geocoding at read time.
+  const address =
+    location?.kind === "area"
+      ? location.display
+      : trimOrNull(profile.address);
   return {
     vendor_description: trimOrNull(profile.bio),
     phone: trimOrNull(profile.phone),
     email: trimOrNull(profile.email),
     website_url: listingWebsiteOrNull(profile.website),
-    address: trimOrNull(profile.address),
+    address,
     price_16hr_full: pricing.price_16hr_full,
     price_8hr_renewal: pricing.price_8hr_renewal,
     price_add_a_gun: pricing.price_add_a_gun,
@@ -244,19 +252,33 @@ export function buildPrismaVendorData(
     listing.name;
   const slug = profile.slug?.trim() || listing.slug;
   const stripeConnectAccountId = trimOrNull(profile.stripe_account_id);
+  const location = normalizePrimaryLocation(profile.address);
+  const city =
+    location?.kind === "area" && location.city
+      ? location.city
+      : listing.city || "";
+  const county =
+    location?.kind === "area" && location.countySlug
+      ? location.countySlug
+      : listing.county || "";
+  // Area-only locations are not dedicated classroom pins.
+  const address =
+    location?.kind === "area"
+      ? null
+      : trimOrNull(profile.address) ?? listing.address ?? null;
 
   return {
     slug,
     name,
     type: listing.type === "company" ? "company" : "instructor",
-    city: listing.city || "",
-    county: listing.county || "",
+    city,
+    county,
     state: listing.state || "CA",
     countiesServed:
       listing.countiesServed?.length > 0
         ? listing.countiesServed
-        : listing.county
-          ? [listing.county]
+        : county
+          ? [county]
           : [],
     classTypes: pricing.classTypes,
     formats: listing.formats?.length ? listing.formats : ["in-person"],
@@ -265,7 +287,7 @@ export function buildPrismaVendorData(
     priceInitial: pricing.priceInitial,
     priceRenewal: pricing.priceRenewal,
     priceAddGun: pricing.priceAddGun,
-    address: trimOrNull(profile.address) ?? listing.address ?? null,
+    address,
     website: trimOrNull(profile.website) ?? listing.website ?? null,
     phone: trimOrNull(profile.phone) ?? listing.phone ?? null,
     email: trimOrNull(profile.email) ?? listing.email ?? null,

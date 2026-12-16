@@ -7,6 +7,10 @@ import { getVendorBySlug } from "@/lib/vendors-db";
 import { directoryCcwCards } from "@/lib/instructor-catalog";
 import { getOnboardingPublicCatalog } from "@/lib/public-instructor-classes";
 import { pageMetadata } from "@/lib/seo";
+import {
+  isProductDemoDirectLinkOnly,
+  productDemoRobots,
+} from "@/lib/product-demo-profile";
 import type { Metadata } from "next";
 
 export const revalidate = 86400;
@@ -23,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `Classes — ${vendor.name}`,
     description: `CCW and other classes from ${vendor.name}, with prices.`,
     path: `/instructors/${vendor.slug}/classes`,
+    ...(isProductDemoDirectLinkOnly(vendor) ? { robots: productDemoRobots() } : {}),
   });
 }
 
