@@ -22,6 +22,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "sign-in",
   "sign-up",
   "sitemap",
+  "team",
   "terms",
   // Extra reserved names (auth, infra, marketing)
   "_next",
