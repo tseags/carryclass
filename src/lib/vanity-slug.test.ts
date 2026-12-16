@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { isReservedSlug, RESERVED_SLUGS } from "@/lib/reserved-slugs";
 import { normalize, validate, VANITY_SLUG_PATTERN } from "@/lib/vanity-slug";
 import {
+  parseVanityPath,
   shouldAttemptVanityLookup,
   vanitySegmentFromPathname,
 } from "@/lib/vanity-redirect";
+import { vanitySlugCandidates } from "@/lib/vanity-candidates";
 
 describe("normalize", () => {
   it("trims and lowercases", () => {
@@ -60,7 +62,16 @@ describe("shouldAttemptVanityLookup", () => {
     expect(vanitySegmentFromPathname("/McBride")).toBe("mcbride");
   });
 
-  it("skips reserved routes, assets, and multi-segment paths", () => {
+  it("allows short booking paths", () => {
+    expect(shouldAttemptVanityLookup("/mcbride/book")).toBe(true);
+    expect(parseVanityPath("/mcbride/book")).toEqual({
+      vanity: "mcbride",
+      suffix: "book",
+    });
+    expect(vanitySegmentFromPathname("/mcbride/book")).toBe(null);
+  });
+
+  it("skips reserved routes, assets, and unrelated multi-segment paths", () => {
     expect(shouldAttemptVanityLookup("/instructors")).toBe(false);
     expect(shouldAttemptVanityLookup("/login")).toBe(false);
     expect(shouldAttemptVanityLookup("/sign-in")).toBe(false);
@@ -68,7 +79,23 @@ describe("shouldAttemptVanityLookup", () => {
     expect(shouldAttemptVanityLookup("/_next/static/chunk.js")).toBe(false);
     expect(shouldAttemptVanityLookup("/favicon.ico")).toBe(false);
     expect(shouldAttemptVanityLookup("/instructors/mcbride")).toBe(false);
+    expect(shouldAttemptVanityLookup("/mcbride/classes")).toBe(false);
     expect(shouldAttemptVanityLookup("/")).toBe(false);
     expect(shouldAttemptVanityLookup("/asdfgh")).toBe(true);
+  });
+});
+
+describe("vanitySlugCandidates", () => {
+  it("suggests McBride-style short slugs from a person name", () => {
+    const candidates = vanitySlugCandidates("John McBride");
+    expect(candidates[0]).toBe("mcbride");
+    expect(candidates).toContain("john");
+    expect(candidates).toContain("john-mcbride");
+  });
+
+  it("suggests distinctive tokens for a business name", () => {
+    const candidates = vanitySlugCandidates("Paladin Defense Group");
+    expect(candidates[0]).toBe("paladin");
+    expect(candidates).toContain("paladin-defense");
   });
 });

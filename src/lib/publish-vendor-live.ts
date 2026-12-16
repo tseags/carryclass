@@ -24,6 +24,7 @@ import {
   revalidatePublishedVendorPaths,
 } from "@/lib/publish-vendor-revalidate";
 import { resolveCountyContact } from "@/lib/county-contacts";
+import { ensureVanitySlugForProfile } from "@/lib/vanity-assign";
 import {
   findCarryClassSourceRowsForSlug,
   getVendorBySlug,
@@ -139,6 +140,8 @@ export type PublishLiveResult = {
   sessionsCreated: number;
   sessionsUpdated: number;
   sessionsRemoved: number;
+  /** Short link segment when assigned (e.g. mcbride). */
+  vanitySlug: string | null;
 };
 
 /**
@@ -165,6 +168,19 @@ export async function syncPublishedVendorToLive(input: {
       console.warn(
         `[publish-vendor-live] Skipping live sync for slug "${slug}" (not on allowlist). Caller may still set onboarding is_published.`
       );
+      // Still try to assign a short vanity so welcome/share links work.
+      let vanitySlug: string | null = null;
+      try {
+        const rows = await findCarryClassSourceRowsForSlug(slug);
+        vanitySlug = await ensureVanitySlugForProfile({
+          profileSlug: slug,
+          displayName:
+            input.profile.name || input.profile.canonical_name || slug,
+          rowIds: rows.map((r) => r.id),
+        });
+      } catch (err) {
+        console.warn("[publish-vendor-live] vanity assign on skip failed", err);
+      }
       return {
         slug,
         skipped: true,
@@ -173,6 +189,7 @@ export async function syncPublishedVendorToLive(input: {
         sessionsCreated: 0,
         sessionsUpdated: 0,
         sessionsRemoved: 0,
+        vanitySlug,
       };
     }
   }
@@ -265,6 +282,16 @@ export async function syncPublishedVendorToLive(input: {
     sessions
   );
 
+  const vanitySlug = await ensureVanitySlugForProfile({
+    profileSlug: slug,
+    displayName:
+      input.profile.name ||
+      input.profile.canonical_name ||
+      listing.name ||
+      slug,
+    rowIds: sourceRows.map((r) => r.id),
+  });
+
   return {
     slug: vendorData.slug,
     skipped: false,
@@ -273,6 +300,7 @@ export async function syncPublishedVendorToLive(input: {
     sessionsCreated: created,
     sessionsUpdated: updated,
     sessionsRemoved: removed,
+    vanitySlug,
   };
 }
 

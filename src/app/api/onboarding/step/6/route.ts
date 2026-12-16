@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
     const firstPublish = !vendor.is_published;
 
     let classTypesForWelcome: Awaited<ReturnType<typeof getClassTypes>> = [];
+    let vanitySlug: string | null = null;
     try {
       const [classTypes, calendarClasses] = await Promise.all([
         getClassTypes(vendor.id),
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest) {
         classTypes,
         calendarClasses,
       });
+      vanitySlug = syncResult.vanitySlug;
       if (syncResult.skipped) {
         console.warn(
           `[onboarding/step/6] Published onboarding without live sync (allowlist) for slug="${syncResult.slug}"`
@@ -85,6 +87,7 @@ export async function POST(req: NextRequest) {
           instructorEmail: vendor.email,
           listingSlug: vendor.slug,
           listingName,
+          vanitySlug,
           stripeAccountId: vendor.stripe_account_id,
           hasScheduleLaterClasses,
         }).catch((err) => {

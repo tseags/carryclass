@@ -20,15 +20,31 @@ function vanityTableName(): string {
   return "carry_class_vendor_data";
 }
 
+export type VanityPathMatch = {
+  vanity: string;
+  /** Empty for profile; `book` for short booking URL `/vanity/book`. */
+  suffix: "" | "book";
+};
+
 /**
- * True when pathname is a single segment that could be a vanity slug
+ * True when pathname is a vanity profile or `/vanity/book` short link
  * (not reserved, no file extension, not infra prefixes).
  */
 export function shouldAttemptVanityLookup(pathname: string): boolean {
-  return vanitySegmentFromPathname(pathname) !== null;
+  return parseVanityPath(pathname) != null;
 }
 
+/** @deprecated Prefer parseVanityPath — kept for existing call sites/tests. */
 export function vanitySegmentFromPathname(pathname: string): string | null {
+  const parsed = parseVanityPath(pathname);
+  return parsed && parsed.suffix === "" ? parsed.vanity : null;
+}
+
+/**
+ * Parse `/mcbride` or `/mcbride/book` into a vanity redirect target.
+ * Other multi-segment paths are ignored.
+ */
+export function parseVanityPath(pathname: string): VanityPathMatch | null {
   if (!pathname || pathname === "/") return null;
 
   const trimmed =
@@ -40,14 +56,24 @@ export function vanitySegmentFromPathname(pathname: string): string | null {
   if (trimmed.startsWith("/_next") || trimmed.startsWith("/api")) return null;
 
   const raw = trimmed.slice(1);
-  if (!raw || raw.includes("/")) return null;
-  if (raw.includes(".")) return null;
+  if (!raw || raw.includes(".")) return null;
 
-  const segment = raw.toLowerCase();
+  const parts = raw.split("/").filter(Boolean);
+  if (parts.length === 0 || parts.length > 2) return null;
+
+  const segment = parts[0]!.toLowerCase();
   if (!VANITY_SLUG_PATTERN.test(segment)) return null;
   if (isReservedSlug(segment)) return null;
 
-  return segment;
+  if (parts.length === 1) {
+    return { vanity: segment, suffix: "" };
+  }
+
+  if (parts[1]!.toLowerCase() === "book") {
+    return { vanity: segment, suffix: "book" };
+  }
+
+  return null;
 }
 
 function readCache(vanity: string): string | null | undefined {

@@ -31,16 +31,23 @@ function escapeHtml(value: string): string {
 
 export function instructorProfileUrl(
   slug: string,
-  base: string = publicEmailAppUrl()
+  base: string = publicEmailAppUrl(),
+  vanitySlug?: string | null
 ): string {
-  return `${base.replace(/\/$/, "")}/instructors/${encodeURIComponent(slug.trim())}`;
+  const origin = base.replace(/\/$/, "");
+  const vanity = vanitySlug?.trim().toLowerCase();
+  if (vanity) {
+    return `${origin}/${encodeURIComponent(vanity)}`;
+  }
+  return `${origin}/instructors/${encodeURIComponent(slug.trim())}`;
 }
 
 export function instructorBookingUrl(
   slug: string,
-  base: string = publicEmailAppUrl()
+  base: string = publicEmailAppUrl(),
+  vanitySlug?: string | null
 ): string {
-  return `${instructorProfileUrl(slug, base)}/book`;
+  return `${instructorProfileUrl(slug, base, vanitySlug)}/book`;
 }
 
 export function instructorDashboardUrl(
@@ -55,6 +62,8 @@ export type InstructorWelcomeEmailInput = {
   instructorEmail: string;
   listingSlug: string;
   listingName?: string | null;
+  /** Short link segment (e.g. mcbride) when assigned on publish. */
+  vanitySlug?: string | null;
   /** Onboarding profile Stripe Connect account id (null = Book Now off). */
   stripeAccountId?: string | null;
   /** True when any active class uses schedule-after-booking. */
@@ -65,6 +74,7 @@ export function buildInstructorWelcomeEmail(input: {
   instructorName?: string | null;
   listingSlug: string;
   listingName?: string | null;
+  vanitySlug?: string | null;
   stripeAccountId?: string | null;
   hasScheduleLaterClasses?: boolean;
   baseUrl?: string;
@@ -80,8 +90,8 @@ export function buildInstructorWelcomeEmail(input: {
     null;
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
 
-  const profileUrl = instructorProfileUrl(slug, base);
-  const bookingUrl = instructorBookingUrl(slug, base);
+  const profileUrl = instructorProfileUrl(slug, base, input.vanitySlug);
+  const bookingUrl = instructorBookingUrl(slug, base, input.vanitySlug);
   const dashboardUrl = instructorDashboardUrl(base);
   const bookingsOn = acceptsBookingsFromStripe(input.stripeAccountId);
 
@@ -204,6 +214,7 @@ export async function sendInstructorWelcomeEmail(
     instructorName: input.instructorName,
     listingSlug: input.listingSlug,
     listingName: input.listingName,
+    vanitySlug: input.vanitySlug,
     stripeAccountId: input.stripeAccountId,
     hasScheduleLaterClasses: input.hasScheduleLaterClasses,
   });

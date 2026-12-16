@@ -20,6 +20,15 @@ describe("instructor welcome URL helpers", () => {
     expect(instructorDashboardUrl(BASE)).toBe(`${BASE}/dashboard/vendor`);
   });
 
+  it("prefers short vanity URLs when provided", () => {
+    expect(instructorProfileUrl("paladin-defense-group", BASE, "paladin")).toBe(
+      `${BASE}/paladin`
+    );
+    expect(instructorBookingUrl("paladin-defense-group", BASE, "paladin")).toBe(
+      `${BASE}/paladin/book`
+    );
+  });
+
   it("uses support@ as the welcome from address constant", () => {
     expect(SUPPORT_FROM_EMAIL).toBe("support@getcarryclass.com");
   });
@@ -36,6 +45,7 @@ describe("buildInstructorWelcomeEmail", () => {
   it("includes dashboard link, plain profile/booking URLs, and email overview", () => {
     const { subject, text, html } = buildInstructorWelcomeEmail({
       ...baseInput,
+      vanitySlug: "paladin",
       stripeAccountId: "acct_123",
     });
 
@@ -53,16 +63,17 @@ describe("buildInstructorWelcomeEmail", () => {
     expect(text).toContain("Registrations");
     expect(text).toContain("Payments");
     expect(text).toContain("You’ll get an email anytime someone books");
-    expect(text).toContain(`Profile page: ${BASE}/instructors/paladin-defense-group`);
-    expect(text).toContain(`Booking page: ${BASE}/instructors/paladin-defense-group/book`);
+    expect(text).toContain(`Profile page: ${BASE}/paladin`);
+    expect(text).toContain(`Booking page: ${BASE}/paladin/book`);
+    expect(text).not.toContain("/instructors/paladin-defense-group");
     expect(text).toContain("Online booking is on");
 
     // Dashboard is hyperlinked; profile/booking URLs are plain text in HTML.
     expect(html).toContain(`href="${BASE}/dashboard/vendor"`);
-    expect(html).toContain(`${BASE}/instructors/paladin-defense-group`);
-    expect(html).toContain(`${BASE}/instructors/paladin-defense-group/book`);
-    expect(html).not.toContain(`href="${BASE}/instructors/paladin-defense-group"`);
-    expect(html).not.toContain(`href="${BASE}/instructors/paladin-defense-group/book"`);
+    expect(html).toContain(`${BASE}/paladin`);
+    expect(html).toContain(`${BASE}/paladin/book`);
+    expect(html).not.toContain(`href="${BASE}/paladin"`);
+    expect(html).not.toContain(`href="${BASE}/paladin/book"`);
   });
 
   it("explains Book Now is off when Stripe is missing", () => {

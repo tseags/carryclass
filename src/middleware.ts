@@ -4,7 +4,7 @@ import { VENDOR_SIGNUP_INTENT_COOKIE } from "@/lib/auth/signup-intent";
 import { outreachSurfaceAllowed } from "@/lib/outreach/access";
 import {
   lookupProfileSlugForVanity,
-  vanitySegmentFromPathname,
+  parseVanityPath,
 } from "@/lib/vanity-redirect";
 
 const isDashboardRoute = createRouteMatcher(["/dashboard(.*)"]);
@@ -54,14 +54,17 @@ export default clerkMiddleware(async (auth, req) => {
     return new NextResponse(null, { status: 404 });
   }
 
-  // Vanity short links: /mcbride → /instructors/<profile_slug> (307, query preserved).
+  // Vanity short links: /mcbride → profile, /mcbride/book → booking (307).
   // Runs inside clerkMiddleware so auth matchers stay intact for real routes.
-  const vanity = vanitySegmentFromPathname(pathname);
-  if (vanity) {
-    const profileSlug = await lookupProfileSlugForVanity(vanity);
+  const vanityPath = parseVanityPath(pathname);
+  if (vanityPath) {
+    const profileSlug = await lookupProfileSlugForVanity(vanityPath.vanity);
     if (profileSlug) {
       const dest = req.nextUrl.clone();
-      dest.pathname = `/instructors/${profileSlug}`;
+      dest.pathname =
+        vanityPath.suffix === "book"
+          ? `/instructors/${profileSlug}/book`
+          : `/instructors/${profileSlug}`;
       return NextResponse.redirect(dest, 307);
     }
   }
