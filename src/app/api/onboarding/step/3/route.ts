@@ -2,11 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import {
   getVendorProfile,
+  getClassTypes,
   updateVendorProfile,
   insertCalendarClasses,
   advanceOnboardingStep,
 } from "@/lib/onboarding-db";
 import { syncLiveScheduleForPublishedVendor } from "@/lib/publish-vendor-live";
+
+/** True when every active class is schedule-after-booking (no calendar required). */
+async function canSkipScheduleStep(vendorId: string): Promise<boolean> {
+  const types = await getClassTypes(vendorId);
+  const active = types.filter((t) => t.is_active);
+  return (
+    active.length > 0 &&
+    active.every((t) => t.scheduling_mode === "instructor_contacts")
+  );
+}
 
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
@@ -15,7 +26,22 @@ export async function POST(req: NextRequest) {
   const vendor = await getVendorProfile(userId);
   if (!vendor) return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
 
-  const { calendarType, icalFeedUrl, googleCalendarId, classes } = await req.json();
+  const body = await req.json();
+  const { calendarType, icalFeedUrl, googleCalendarId, classes, skipSchedule } = body;
+
+  if (skipSchedule) {
+    if (!(await canSkipScheduleStep(vendor.id))) {
+      return NextResponse.json(
+        {
+          error:
+            "Schedule can only be skipped when every active class is set to schedule after booking.",
+        },
+        { status: 400 }
+      );
+    }
+    await advanceOnboardingStep(vendor.id, 4);
+    return NextResponse.json({ ok: true, skipped: true });
+  }
 
   await updateVendorProfile(vendor.id, {
     calendar_type: calendarType ?? null,

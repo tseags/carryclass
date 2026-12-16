@@ -22,7 +22,12 @@ export default async function Step3Page() {
           <div className="mb-6">
             <h1 className="onboard-step-title">Set up your class schedule</h1>
             <p className="mt-1 text-sm text-zinc-500">
-              Add your recurring or one-off class times directly, or connect your existing calendar to pull in classes you&apos;ve already scheduled — we&apos;ll keep it in sync automatically.
+              {classTypes.some((t) => t.is_active) &&
+              classTypes
+                .filter((t) => t.is_active)
+                .every((t) => t.scheduling_mode === "instructor_contacts")
+                ? "All of your classes are schedule-after-booking, so you can skip adding dates for now — students pay first, and you confirm a time with them after. You can still connect a calendar if you want."
+                : "Add your recurring or one-off class times directly, or connect your existing calendar to pull in classes you've already scheduled — we'll keep it in sync automatically."}
             </p>
           </div>
           <Step3Schedule

@@ -316,6 +316,14 @@ function isIcsFile(file: File): boolean {
   return file.name.toLowerCase().endsWith(".ics") || file.type === "text/calendar";
 }
 
+function canSkipScheduleForClassTypes(classTypes: VendorClassType[]): boolean {
+  const active = classTypes.filter((t) => t.is_active);
+  return (
+    active.length > 0 &&
+    active.every((t) => t.scheduling_mode === "instructor_contacts")
+  );
+}
+
 export function Step3Schedule({
   classTypes,
   googleConnected,
@@ -323,6 +331,7 @@ export function Step3Schedule({
   icalUrl,
   calendarType,
 }: Props) {
+  const canSkipSchedule = canSkipScheduleForClassTypes(classTypes);
   const router = useRouter();
   const searchParams = useSearchParams();
   const googleJustConnected = searchParams.get("google_connected") === "1";
@@ -332,6 +341,7 @@ export function Step3Schedule({
     calendarType === "google" ? "google" : calendarType === "ical" ? "ical" : null
   );
   const [saving, setSaving] = useState(false);
+  const [skipping, setSkipping] = useState(false);
   const [error, setError] = useState(calendarErrorMessage(calError));
   const [icalFeedUrl, setIcalFeedUrl] = useState(icalUrl ?? "");
   const [icalFileName, setIcalFileName] = useState<string | null>(null);
@@ -632,6 +642,31 @@ export function Step3Schedule({
     if (next !== "ical") {
       setIcalFileName(null);
       setIcsDragOver(false);
+    }
+  }
+
+  async function handleSkipSchedule() {
+    setError("");
+    if (!canSkipSchedule) {
+      setError(
+        "Schedule can only be skipped when every active class is set to schedule after booking."
+      );
+      return;
+    }
+    setSkipping(true);
+    try {
+      const res = await fetch("/api/onboarding/step/3", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ skipSchedule: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Skip failed");
+      router.push("/onboard/step/4");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to skip. Please try again.");
+    } finally {
+      setSkipping(false);
     }
   }
 
@@ -1479,15 +1514,27 @@ export function Step3Schedule({
         >
           Back
         </button>
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={saving || !option}
-          className="btn-primary w-button inline-flex items-center justify-center gap-2 disabled:opacity-60"
-        >
-          {saving && <Spinner />}
-          {saving ? "Saving…" : "Save & Continue"}
-        </button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+          {canSkipSchedule && (
+            <button
+              type="button"
+              onClick={handleSkipSchedule}
+              disabled={saving || skipping}
+              className="btn-secondary w-button disabled:opacity-60"
+            >
+              {skipping ? "Skipping…" : "Skip for now"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={saving || skipping || !option}
+            className="btn-primary w-button inline-flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            {saving && <Spinner />}
+            {saving ? "Saving…" : "Save & Continue"}
+          </button>
+        </div>
       </div>
     </div>
   );
