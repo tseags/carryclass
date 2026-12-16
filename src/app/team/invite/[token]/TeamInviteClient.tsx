@@ -48,48 +48,71 @@ export function TeamInviteClient({
 
   if (!valid) {
     return (
-      <div className="rounded-xl border border-[#E8E2D9] bg-white p-8 shadow-sm">
-        <h1 className="font-serif text-2xl text-[#1F1B16]">Invite unavailable</h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#5C5346]">
-          This invite link is invalid or has expired. Ask the listing owner to send a
-          new one.
-        </p>
-        <Link
-          href="/sign-in?intent=vendor"
-          className="mt-6 inline-flex text-sm font-semibold text-[#C1440E] hover:underline"
-        >
-          Go to sign in
-        </Link>
+      <div className="rounded-2xl border border-neutral-300/70 bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6 text-center">
+          <h1 className="onboard-step-title claim-page-title">
+            Invite unavailable
+          </h1>
+          <p className="mt-2 text-sm text-zinc-500">
+            This invite link is invalid or has expired. Ask the listing owner to
+            send a new one from their dashboard.
+          </p>
+        </div>
+        <div className="buttons-row center">
+          <Link href="/dashboard" className="btn-primary w-button">
+            Go to dashboard
+          </Link>
+          <Link href="/" className="btn-secondary w-button">
+            Go home
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-[#E8E2D9] bg-white p-8 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A7E6E]">
-        Team invite
-      </p>
-      <h1 className="mt-2 font-serif text-2xl text-[#1F1B16]">
-        Join {vendorName ?? "this instructor"} on CarryClass
-      </h1>
-      <p className="mt-3 text-sm leading-relaxed text-[#5C5346]">
-        You’ll get dashboard access for their listing — schedule, registrations,
-        emails, and payments. Sign in with{" "}
-        <span className="font-medium text-[#1F1B16]">{invitedEmail}</span>.
-      </p>
-      {error && (
-        <p className="mt-4 rounded-lg bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
-          {error}
+    <div className="rounded-2xl border border-neutral-300/70 bg-white p-6 shadow-sm sm:p-8">
+      <div className="mb-6 text-center">
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
+          Team invite
         </p>
+        <h1 className="onboard-step-title claim-page-title">
+          Join {vendorName ?? "this instructor"} on CarryClass
+        </h1>
+        <p className="mt-2 text-sm text-zinc-500">
+          You’ll get dashboard access for their listing — schedule, registrations,
+          emails, and payments.
+        </p>
+        {invitedEmail && (
+          <p className="mt-3 text-sm text-[#141413]">
+            Sign in with{" "}
+            <span className="font-semibold">{invitedEmail}</span> to accept.
+          </p>
+        )}
+      </div>
+
+      {error && (
+        <div
+          className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700"
+          role="alert"
+        >
+          {error}
+        </div>
       )}
-      <button
-        type="button"
-        onClick={accept}
-        disabled={busy}
-        className="mt-6 inline-flex items-center justify-center rounded-lg bg-[#C1440E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#A3380C] disabled:opacity-60"
-      >
-        {busy ? "Joining…" : "Accept invite"}
-      </button>
+
+      <div className="buttons-row center">
+        <button
+          type="button"
+          onClick={accept}
+          disabled={busy}
+          className="btn-primary w-button disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? "Joining…" : "Accept invite"}
+        </button>
+        <Link href="/dashboard" className="btn-secondary w-button">
+          Not now
+        </Link>
+      </div>
     </div>
   );
 }

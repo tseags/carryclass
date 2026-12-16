@@ -1,8 +1,16 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { pageMetadata } from "@/lib/seo";
 import { getPendingInviteByToken } from "@/lib/vendor-members";
 import { TeamInviteClient } from "./TeamInviteClient";
+
+export const metadata = pageMetadata({
+  title: "Team Invite",
+  description: "Accept an invite to join an instructor dashboard on CarryClass.",
+  path: "/team/invite",
+});
 
 export default async function TeamInvitePage({
   params,
@@ -28,14 +36,19 @@ export default async function TeamInvitePage({
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-lg px-4 py-16 sm:px-6">
-        <TeamInviteClient
-          token={token}
-          valid={Boolean(invite)}
-          invitedEmail={invite?.email ?? null}
-          vendorName={vendorName}
-        />
+      <main className="min-h-screen bg-neutral-200 pt-[var(--header-offset)] pb-16">
+        <div className="container-default w-container">
+          <div className="mx-auto max-w-3xl">
+            <TeamInviteClient
+              token={token}
+              valid={Boolean(invite)}
+              invitedEmail={invite?.email ?? null}
+              vendorName={vendorName}
+            />
+          </div>
+        </div>
       </main>
+      <Footer />
     </>
   );
 }
