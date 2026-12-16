@@ -88,17 +88,22 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
     permanentRedirect(`/instructors/${vendor.slug}${tabQuery}`);
   }
 
-  const otherVendors = await getRelatedVendorsForProfile(vendor, 3);
-  const otherVendorListingReviews = await getApprovedReviewStatsByVendorIds(
-    otherVendors.map((v) => v.id)
-  );
-
   const heroButtonClassName =
     "vendor-profile-hero-cta btn-primary bg-secondary-2 small w-button match-header-btn mt-6 inline-block self-start text-center !bg-[#c96442] !text-white hover:!bg-[#d97757] focus-visible:!bg-[#d97757]";
   const [publishedCatalog, onboardingProfile] = await Promise.all([
     getOnboardingPublicCatalog(vendor.slug),
     getVendorProfileBySlug(vendor.slug).catch(() => null),
   ]);
+  // Claimed + published (or booking-on) profiles keep students on this instructor —
+  // no "More CCW Classes" cross-sell that pulls them away.
+  const showMoreClasses =
+    !vendor.acceptsBookings && !onboardingProfile?.is_published;
+  const otherVendors = showMoreClasses
+    ? await getRelatedVendorsForProfile(vendor, 3)
+    : [];
+  const otherVendorListingReviews = showMoreClasses
+    ? await getApprovedReviewStatsByVendorIds(otherVendors.map((v) => v.id))
+    : new Map();
   const whatToBringItems = resolveWhatToBringItems(onboardingProfile?.what_to_bring);
   const profileCcw = publishedCatalog ? publishedCatalog.ccw : directoryCcwCards(vendor);
   const profileOther = publishedCatalog?.other ?? [];
@@ -483,7 +488,7 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
           </div>
         </section>
 
-        {otherVendors.length > 0 ? (
+        {showMoreClasses && otherVendors.length > 0 ? (
           <section
             className="section home-page popular popular-vendors-redesign relative left-1/2 -translate-x-1/2 w-screen"
             aria-label="More CCW Classes"
