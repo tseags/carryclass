@@ -58,7 +58,7 @@ export function TeamInviteClient({
             send a new one from their dashboard.
           </p>
         </div>
-        <div className="buttons-row center">
+        <div className="buttons-row center flex flex-wrap items-center justify-center gap-3">
           <Link href="/dashboard" className="btn-primary w-button">
             Go to dashboard
           </Link>
@@ -100,7 +100,7 @@ export function TeamInviteClient({
         </div>
       )}
 
-      <div className="buttons-row center">
+      <div className="buttons-row center flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={accept}
