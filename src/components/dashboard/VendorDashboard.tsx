@@ -1131,9 +1131,9 @@ function timingSummary(
 function EmailCardStat({ label, value, note }: { label: string; value: number | string; note?: string }) {
   return (
     <div className="flex flex-col">
-      <span className={`text-lg font-semibold tabular-nums leading-none ${DASH_INK}`}>{value}</span>
-      <span className={`mt-1 text-xs font-medium uppercase tracking-wider ${DASH_MUTED}`}>{label}</span>
-      {note && <span className={`mt-0.5 text-xs ${DASH_MUTED}`}>{note}</span>}
+      <span className={`text-2xl font-semibold tabular-nums leading-none ${DASH_INK}`}>{value}</span>
+      <span className={`mt-1.5 text-sm font-medium uppercase tracking-wider ${DASH_MUTED}`}>{label}</span>
+      {note && <span className={`mt-0.5 text-sm ${DASH_MUTED}`}>{note}</span>}
     </div>
   );
 }
@@ -1226,11 +1226,11 @@ function EmailTemplatesPanel({
           return (
             <div
               key={type}
-              className={`${DASH_CARD} flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between`}
+              className={`${DASH_CARD} flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between`}
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className={DASH_CARD_TITLE}>{name}</h3>
+                  <h3 className={`${DASH_CARD_TITLE} !text-base`}>{name}</h3>
                   {isConfirmation ? (
                     <span className={`${DASH_PILL} ${DASH_PILL_SUCCESS}`}>
                       <span className="h-1.5 w-1.5 rounded-full bg-[#3F8A5A]" />
@@ -1255,10 +1255,10 @@ function EmailTemplatesPanel({
                     </button>
                   )}
                 </div>
-                <p className={`!mb-0 !mt-1 text-xs ${DASH_MUTED}`}>{timingLabel}</p>
+                <p className={`!mb-0 !mt-1.5 text-sm ${DASH_MUTED}`}>{timingLabel}</p>
 
                 {metrics && (
-                  <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-3">
+                  <div className="mt-6 flex flex-wrap items-start gap-x-10 gap-y-4">
                     <EmailCardStat label="Sent" value={typeMetrics?.sent ?? 0} />
                     <EmailCardStat label="Scheduled" value={scheduled} />
                     <EmailCardStat
