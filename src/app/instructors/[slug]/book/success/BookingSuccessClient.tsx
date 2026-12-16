@@ -22,6 +22,9 @@ function formatInTz(iso: string, timeZone: string, options: Intl.DateTimeFormatO
 }
 
 function classDateLabel(data: BookingConfirmation) {
+  if (data.scheduleLater || !data.startsAt) {
+    return "To be confirmed by your instructor";
+  }
   return formatInTz(data.startsAt, data.timezone, {
     weekday: "long",
     month: "long",
@@ -31,6 +34,9 @@ function classDateLabel(data: BookingConfirmation) {
 }
 
 function classTimeLabel(data: BookingConfirmation) {
+  if (data.scheduleLater || !data.startsAt) {
+    return "Your instructor will reach out to lock in a time";
+  }
   const start = formatInTz(data.startsAt, data.timezone, { hour: "numeric", minute: "2-digit" });
   if (!data.endsAt) {
     return formatInTz(data.startsAt, data.timezone, {
@@ -48,6 +54,7 @@ function classTimeLabel(data: BookingConfirmation) {
 }
 
 function googleCalendarUrl(data: BookingConfirmation) {
+  if (!data.startsAt) return null;
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const start = new Date(data.startsAt);
   const end = data.endsAt ? new Date(data.endsAt) : new Date(start.getTime() + 8 * 3_600_000);
@@ -390,9 +397,9 @@ export function BookingSuccessClient({ sessionId, initial }: Props) {
               </DetailRow>
             </dl>
 
-            {data.state !== "unpaid" && (
+            {data.state !== "unpaid" && !data.scheduleLater && googleCalendarUrl(data) && (
               <a
-                href={googleCalendarUrl(data)}
+                href={googleCalendarUrl(data)!}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-6 inline-flex items-center gap-2 rounded-full border border-[rgba(17,24,39,0.15)] px-3.5 py-1.5 text-xs font-medium !text-[#141413] transition-colors hover:border-[#141413] print:hidden"
@@ -419,21 +426,46 @@ export function BookingSuccessClient({ sessionId, initial }: Props) {
             <section className={CARD_CLASS}>
               <h2 className="!mb-0 !text-base !font-semibold !leading-snug text-zinc-900">What happens next</h2>
               <ol className="mt-4 list-decimal space-y-3 text-sm text-zinc-700 marker:font-semibold marker:text-[#C1440E]" style={{ margin: "1rem 0 0", paddingLeft: "1.25rem" }}>
-                <li>Check your inbox for a confirmation email with your class details.</li>
-                <li>
-                  Review{" "}
-                  <Link
-                    href={`${profileHref}?tab=what-to-bring`}
-                    className="font-medium !text-[#C1440E] hover:underline"
-                  >
-                    what to bring
-                  </Link>{" "}
-                  — at minimum, a valid photo ID.
-                </li>
-                <li>
-                  Questions before class? Reply to the confirmation email and include your
-                  confirmation number.
-                </li>
+                {data.scheduleLater ? (
+                  <>
+                    <li>
+                      Check your inbox for a confirmation email. {data.vendorName} will reach out to
+                      confirm a date and time that works for you.
+                    </li>
+                    <li>
+                      Review{" "}
+                      <Link
+                        href={`${profileHref}?tab=what-to-bring`}
+                        className="font-medium !text-[#C1440E] hover:underline"
+                      >
+                        what to bring
+                      </Link>{" "}
+                      — at minimum, a valid photo ID.
+                    </li>
+                    <li>
+                      Questions? Reply to the confirmation email and include your confirmation
+                      number.
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>Check your inbox for a confirmation email with your class details.</li>
+                    <li>
+                      Review{" "}
+                      <Link
+                        href={`${profileHref}?tab=what-to-bring`}
+                        className="font-medium !text-[#C1440E] hover:underline"
+                      >
+                        what to bring
+                      </Link>{" "}
+                      — at minimum, a valid photo ID.
+                    </li>
+                    <li>
+                      Questions before class? Reply to the confirmation email and include your
+                      confirmation number.
+                    </li>
+                  </>
+                )}
               </ol>
             </section>
           )}

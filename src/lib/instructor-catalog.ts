@@ -186,12 +186,20 @@ export function buildCheckoutLines(input: {
   return lines;
 }
 
+export type SchedulingMode = "fixed_slot" | "instructor_contacts";
+
+export function normalizeSchedulingMode(raw: unknown): SchedulingMode {
+  return raw === "instructor_contacts" ? "instructor_contacts" : "fixed_slot";
+}
+
 export type PublicClassCard = {
   key: string;
   title: string;
   subtitle: string;
   priceLabel: string;
   priceCents: number | null;
+  /** How students book this class at checkout. */
+  schedulingMode: SchedulingMode;
 };
 
 type ClassRow = {
@@ -201,6 +209,7 @@ type ClassRow = {
   price: number | string;
   is_active: boolean;
   sort_order?: number | null;
+  scheduling_mode?: string | null;
 };
 
 export function cardsFromClassRows(rows: ClassRow[]): {
@@ -220,6 +229,7 @@ export function cardsFromClassRows(rows: ClassRow[]): {
       subtitle: copy.subtitle,
       priceLabel: Number.isFinite(price) ? formatCatalogPrice(price) : "—",
       priceCents: Number.isFinite(price) ? Math.round(price * 100) : null,
+      schedulingMode: normalizeSchedulingMode(row.scheduling_mode),
     });
   }
   const other = active
@@ -233,6 +243,7 @@ export function cardsFromClassRows(rows: ClassRow[]): {
         subtitle: row.description?.trim() || "",
         priceLabel: Number.isFinite(price) ? formatCatalogPrice(price) : "—",
         priceCents: Number.isFinite(price) ? Math.round(price * 100) : null,
+        schedulingMode: normalizeSchedulingMode(row.scheduling_mode),
       };
     });
   return { ccw, other };
@@ -260,6 +271,7 @@ export function directoryCcwCards(vendor: {
       subtitle: CCW_PUBLIC_COPY.initial.subtitle,
       priceLabel: value != null ? formatCatalogPrice(value) : "—",
       priceCents: value != null ? Math.round(value * 100) : null,
+      schedulingMode: "fixed_slot",
     });
   }
   if (
@@ -274,6 +286,7 @@ export function directoryCcwCards(vendor: {
       subtitle: CCW_PUBLIC_COPY.renewal.subtitle,
       priceLabel: value != null ? formatCatalogPrice(value) : "—",
       priceCents: value != null ? Math.round(value * 100) : null,
+      schedulingMode: "fixed_slot",
     });
   }
   if (vendor.priceAddGun) {
@@ -283,6 +296,7 @@ export function directoryCcwCards(vendor: {
       subtitle: CCW_PUBLIC_COPY.add_a_gun.subtitle,
       priceLabel: formatCatalogPrice(vendor.priceAddGun),
       priceCents: Math.round(vendor.priceAddGun * 100),
+      schedulingMode: "fixed_slot",
     });
   }
   return cards;
@@ -302,6 +316,7 @@ export type NormalizedClassType = {
   price: number;
   is_active: boolean;
   sort_order: number;
+  scheduling_mode: SchedulingMode;
 };
 
 function roundDollars(value: unknown): number | null {
@@ -348,6 +363,7 @@ export function normalizeClassTypeDrafts(
         price: price > 0 ? price : 0,
         is_active: active,
         sort_order: CANONICAL_CLASS_TYPES.indexOf(key),
+        scheduling_mode: normalizeSchedulingMode(row.scheduling_mode),
       });
       continue;
     }
@@ -380,6 +396,7 @@ export function normalizeClassTypeDrafts(
       price,
       is_active: active,
       sort_order: customOrder,
+      scheduling_mode: normalizeSchedulingMode(row.scheduling_mode),
     });
     customOrder += 1;
   }

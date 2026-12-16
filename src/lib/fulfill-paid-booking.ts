@@ -29,7 +29,7 @@ import {
 type PaidBooking = {
   id: string;
   vendorId: string;
-  classSessionId: string;
+  classSessionId: string | null;
   customerName: string;
   customerEmail: string;
   confirmationCode: string | null;
@@ -69,11 +69,91 @@ function parseSessionIdsFromMetadata(md: Stripe.Metadata): string[] {
  * links in one statement so pgBouncer transaction mode cannot drop the commit.
  * Returns null when any class is missing or already full.
  */
+/** Insert a schedule-after-booking row (no ClassSession / seat reservation). */
+async function insertScheduleLaterBooking(input: {
+  id: string;
+  vendorId: string;
+  bookedClassType: string;
+  stripeCheckoutSessionId: string;
+  stripePaymentIntentId: string | null;
+  confirmationCode: string;
+  customerEmail: string;
+  customerName: string;
+  customerPhone: string | null;
+  clerkUserId: string | null;
+  classAmountCents: number;
+  serviceFeeCents: number;
+  passThroughFeesJson: string | null;
+  passThroughCents: number;
+  totalAmountCents: number;
+}): Promise<PaidBooking | null> {
+  const rows = await prisma.$queryRaw<PaidBooking[]>`
+    INSERT INTO "Booking" (
+      "id",
+      "vendorId",
+      "classSessionId",
+      "bookedClassType",
+      "schedulingMode",
+      "stripeCheckoutSessionId",
+      "stripePaymentIntentId",
+      "confirmationCode",
+      "customerEmail",
+      "customerName",
+      "customerPhone",
+      "clerkUserId",
+      "classAmountCents",
+      "serviceFeeCents",
+      "passThroughFees",
+      "passThroughCents",
+      "totalAmountCents",
+      "status",
+      "paidAt",
+      "createdAt"
+    )
+    VALUES (
+      ${input.id},
+      ${input.vendorId},
+      NULL,
+      ${input.bookedClassType},
+      'instructor_contacts',
+      ${input.stripeCheckoutSessionId},
+      ${input.stripePaymentIntentId},
+      ${input.confirmationCode},
+      ${input.customerEmail},
+      ${input.customerName},
+      ${input.customerPhone},
+      ${input.clerkUserId},
+      ${input.classAmountCents},
+      ${input.serviceFeeCents},
+      CAST(${input.passThroughFeesJson} AS jsonb),
+      ${input.passThroughCents},
+      ${input.totalAmountCents},
+      CAST('PAID' AS "BookingStatus"),
+      CURRENT_TIMESTAMP,
+      CURRENT_TIMESTAMP
+    )
+    RETURNING
+      "id",
+      "vendorId" AS "vendorId",
+      "classSessionId" AS "classSessionId",
+      "customerName" AS "customerName",
+      "customerEmail" AS "customerEmail",
+      "confirmationCode" AS "confirmationCode"
+  `;
+  return rows[0] ?? null;
+}
+
+/**
+ * Reserve seats on every selected session and insert the booking + BookingSession
+ * links in one statement so pgBouncer transaction mode cannot drop the commit.
+ * Returns null when any class is missing or already full.
+ */
 async function insertPaidBooking(input: {
   id: string;
   vendorId: string;
   classSessionIds: string[];
   primaryClassSessionId: string;
+  bookedClassType: string | null;
   stripeCheckoutSessionId: string;
   stripePaymentIntentId: string | null;
   confirmationCode: string;
@@ -118,6 +198,8 @@ async function insertPaidBooking(input: {
         "id",
         "vendorId",
         "classSessionId",
+        "bookedClassType",
+        "schedulingMode",
         "stripeCheckoutSessionId",
         "stripePaymentIntentId",
         "confirmationCode",
@@ -138,6 +220,8 @@ async function insertPaidBooking(input: {
         ${input.id},
         ${input.vendorId},
         ${primaryId},
+        ${input.bookedClassType},
+        'fixed_slot',
         ${input.stripeCheckoutSessionId},
         ${input.stripePaymentIntentId},
         ${input.confirmationCode},
@@ -191,6 +275,11 @@ async function createPaidBooking(session: Stripe.Checkout.Session): Promise<Paid
   const md = session.metadata ?? {};
   const classSessionIds = parseSessionIdsFromMetadata(md);
   const primaryClassSessionId = md.classSessionId?.trim() || classSessionIds[0] || "";
+  const scheduleLater =
+    md.schedulingMode === "instructor_contacts" ||
+    (!primaryClassSessionId && Boolean(md.classType?.trim()));
+  const bookedClassType = md.classType?.trim() || null;
+
   let classAmountCents = parseInt(md.classAmountCents ?? "0", 10);
   let serviceFeeCents = calculatePlatformServiceFeeCents(classAmountCents);
   let passThroughFeesJson: string | null = null;
@@ -199,7 +288,12 @@ async function createPaidBooking(session: Stripe.Checkout.Session): Promise<Paid
     const snap = await prisma.checkoutFeeSnapshot.findUnique({
       where: { id: md.feeSnapshotId },
     });
-    if (snap && snap.classSessionId === primaryClassSessionId) {
+    const snapMatches =
+      snap &&
+      (scheduleLater
+        ? snap.classSessionId == null
+        : snap.classSessionId === primaryClassSessionId);
+    if (snapMatches && snap) {
       classAmountCents = snap.classAmountCents;
       serviceFeeCents = calculatePlatformServiceFeeCents(classAmountCents);
       const lines = parsePassThroughSnapshot(snap.passThroughFees);
@@ -216,26 +310,46 @@ async function createPaidBooking(session: Stripe.Checkout.Session): Promise<Paid
   let confirmationCode = generateConfirmationCode();
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const inserted = await insertPaidBooking({
-        id: randomUUID(),
-        vendorId: md.vendorId,
-        classSessionIds:
-          classSessionIds.length > 0 ? classSessionIds : [primaryClassSessionId],
-        primaryClassSessionId,
-        stripeCheckoutSessionId: session.id,
-        stripePaymentIntentId: paymentIntentId(session),
-        confirmationCode,
-        customerEmail,
-        customerName,
-        customerPhone: md.customerPhone || null,
-        clerkUserId: md.clerkUserId || null,
-        classAmountCents,
-        serviceFeeCents,
-        passThroughFeesJson,
-        passThroughCents,
-        totalAmountCents,
-      });
+      const inserted = scheduleLater
+        ? await insertScheduleLaterBooking({
+            id: randomUUID(),
+            vendorId: md.vendorId,
+            bookedClassType: bookedClassType || "class",
+            stripeCheckoutSessionId: session.id,
+            stripePaymentIntentId: paymentIntentId(session),
+            confirmationCode,
+            customerEmail,
+            customerName,
+            customerPhone: md.customerPhone || null,
+            clerkUserId: md.clerkUserId || null,
+            classAmountCents,
+            serviceFeeCents,
+            passThroughFeesJson,
+            passThroughCents,
+            totalAmountCents,
+          })
+        : await insertPaidBooking({
+            id: randomUUID(),
+            vendorId: md.vendorId,
+            classSessionIds:
+              classSessionIds.length > 0 ? classSessionIds : [primaryClassSessionId],
+            primaryClassSessionId,
+            bookedClassType,
+            stripeCheckoutSessionId: session.id,
+            stripePaymentIntentId: paymentIntentId(session),
+            confirmationCode,
+            customerEmail,
+            customerName,
+            customerPhone: md.customerPhone || null,
+            clerkUserId: md.clerkUserId || null,
+            classAmountCents,
+            serviceFeeCents,
+            passThroughFeesJson,
+            passThroughCents,
+            totalAmountCents,
+          });
       if (!inserted) {
+        if (scheduleLater) throw new Error("Could not record booking");
         const missing = await prisma.classSession.findMany({
           where: {
             id: {
@@ -354,7 +468,10 @@ export async function fulfillPaidCheckoutSession(
   session: Stripe.Checkout.Session
 ): Promise<void> {
   const md = session.metadata;
-  if (!md?.classSessionId || !md.vendorId) {
+  const scheduleLater =
+    md?.schedulingMode === "instructor_contacts" ||
+    (Boolean(md?.classType?.trim()) && !md?.classSessionId?.trim());
+  if (!md?.vendorId || (!md.classSessionId?.trim() && !scheduleLater)) {
     console.warn("[fulfill-paid-booking] missing metadata", session.id);
     return;
   }

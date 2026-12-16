@@ -38,10 +38,12 @@ export type BookingConfirmation = {
   vendorSlug: string;
   classTitle: string;
   classType: string;
-  startsAt: string;
+  startsAt: string | null;
   endsAt: string | null;
   timezone: string;
   location: string | null;
+  /** True when the instructor will confirm date/time after payment. */
+  scheduleLater: boolean;
   customerName: string;
   customerEmail: string;
   classAmountCents: number;
@@ -74,17 +76,21 @@ async function fromBooking(sessionId: string): Promise<BookingConfirmation | nul
   if (!booking) return null;
 
   const cs = booking.classSession;
+  const scheduleLater =
+    booking.schedulingMode === "instructor_contacts" || !cs;
+  const classType = booking.bookedClassType || cs?.classType || "class";
   return {
     state: "confirmed",
     confirmationCode: booking.confirmationCode,
     vendorName: booking.vendor.name,
     vendorSlug: booking.vendor.slug,
-    classTitle: bookingClassTitle(cs.classType, cs.title),
-    classType: cs.classType,
-    startsAt: cs.startsAt.toISOString(),
-    endsAt: cs.endsAt?.toISOString() ?? null,
-    timezone: cs.timezone || "America/Los_Angeles",
+    classTitle: bookingClassTitle(classType, cs?.title ?? null),
+    classType,
+    startsAt: cs?.startsAt.toISOString() ?? null,
+    endsAt: cs?.endsAt?.toISOString() ?? null,
+    timezone: cs?.timezone || "America/Los_Angeles",
     location: await vendorLocation(booking.vendor.slug, booking.vendor.address),
+    scheduleLater,
     customerName: booking.customerName,
     customerEmail: booking.customerEmail,
     classAmountCents: booking.classAmountCents,
@@ -100,7 +106,59 @@ async function fromCheckoutSession(
   session: Stripe.Checkout.Session
 ): Promise<BookingConfirmation | null> {
   const md = session.metadata;
-  if (!md?.classSessionId) return null;
+  if (!md?.vendorId) return null;
+
+  const scheduleLater =
+    md.schedulingMode === "instructor_contacts" ||
+    (Boolean(md.classType?.trim()) && !md.classSessionId?.trim());
+
+  if (scheduleLater) {
+    const vendor = await prisma.vendor.findUnique({
+      where: { id: md.vendorId },
+      select: { name: true, slug: true, address: true },
+    });
+    if (!vendor) return null;
+
+    let classAmountCents = parseInt(md.classAmountCents ?? "0", 10) || 0;
+    let passThroughFees: PassThroughSnapshot[] = [];
+    if (md.feeSnapshotId) {
+      const snap = await prisma.checkoutFeeSnapshot.findUnique({
+        where: { id: md.feeSnapshotId },
+      });
+      if (snap && snap.classSessionId == null) {
+        classAmountCents = snap.classAmountCents;
+        passThroughFees = parsePassThroughSnapshot(snap.passThroughFees);
+      }
+    }
+    const serviceFeeCents = calculatePlatformServiceFeeCents(classAmountCents);
+    const passThroughCents = passThroughFees.reduce((sum, fee) => sum + fee.amountCents, 0);
+    const classType = md.classType?.trim() || "class";
+
+    return {
+      state: session.status === "complete" ? "pending" : "unpaid",
+      confirmationCode: null,
+      vendorName: vendor.name,
+      vendorSlug: vendor.slug,
+      classTitle: bookingClassTitle(classType, null),
+      classType,
+      startsAt: null,
+      endsAt: null,
+      timezone: "America/Los_Angeles",
+      location: await vendorLocation(vendor.slug, vendor.address),
+      scheduleLater: true,
+      customerName: md.customerName ?? "",
+      customerEmail: md.customerEmail ?? session.customer_email ?? "",
+      classAmountCents,
+      passThroughFees,
+      serviceFeeCents,
+      totalAmountCents:
+        session.amount_total ?? classAmountCents + passThroughCents + serviceFeeCents,
+      status: null,
+      paidAt: null,
+    };
+  }
+
+  if (!md.classSessionId) return null;
 
   const cs = await prisma.classSession.findUnique({
     where: { id: md.classSessionId },
@@ -131,6 +189,7 @@ async function fromCheckoutSession(
     endsAt: cs.endsAt?.toISOString() ?? null,
     timezone: cs.timezone || "America/Los_Angeles",
     location: await vendorLocation(cs.vendor.slug, cs.vendor.address),
+    scheduleLater: false,
     customerName: md.customerName ?? "",
     customerEmail: md.customerEmail ?? session.customer_email ?? "",
     classAmountCents,

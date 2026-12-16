@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 const findSnapshot = vi.fn();
 const queryRaw = vi.fn();
 const findClass = vi.fn();
+const findManyClasses = vi.fn();
 const findBooking = vi.fn();
 const updateMany = vi.fn();
 const updateBooking = vi.fn();
@@ -13,7 +14,10 @@ vi.mock("@/lib/db", () => ({
   prisma: {
     checkoutFeeSnapshot: { findUnique: (...args: unknown[]) => findSnapshot(...args) },
     $queryRaw: (...args: unknown[]) => queryRaw(...args),
-    classSession: { findUnique: (...args: unknown[]) => findClass(...args) },
+    classSession: {
+      findUnique: (...args: unknown[]) => findClass(...args),
+      findMany: (...args: unknown[]) => findManyClasses(...args),
+    },
     booking: {
       findUnique: (...args: unknown[]) => findBooking(...args),
       updateMany: (...args: unknown[]) => updateMany(...args),
@@ -89,10 +93,45 @@ describe("fulfillPaidCheckoutSession", () => {
   it("does not claim success when the class session is gone", async () => {
     queryRaw.mockResolvedValue([]);
     findBooking.mockResolvedValue(null);
-    findClass.mockResolvedValue(null);
+    findManyClasses.mockResolvedValue([]);
 
     const { fulfillPaidCheckoutSession } = await import("./fulfill-paid-booking");
     await expect(fulfillPaidCheckoutSession(session)).rejects.toThrow("ClassSession missing");
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("records a schedule-later booking without a class session", async () => {
+    const scheduleLaterSession = {
+      ...session,
+      metadata: {
+        ...session.metadata,
+        classSessionId: "",
+        classSessionIds: "",
+        classType: "renewal",
+        schedulingMode: "instructor_contacts",
+      },
+    } as unknown as Stripe.Checkout.Session;
+    const saved = {
+      id: "booking_flex",
+      vendorId: "vendor_1",
+      classSessionId: null,
+      customerName: "Ty Seager",
+      customerEmail: "student@example.com",
+      confirmationCode: "CC-FLEX01",
+    };
+    queryRaw.mockResolvedValue([saved]);
+    findBooking.mockResolvedValueOnce(null).mockResolvedValueOnce(saved);
+
+    const { fulfillPaidCheckoutSession } = await import("./fulfill-paid-booking");
+    await fulfillPaidCheckoutSession(scheduleLaterSession);
+
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prismaVendorId: "vendor_1",
+        classSessionId: null,
+        confirmationCode: "CC-FLEX01",
+      })
+    );
   });
 });

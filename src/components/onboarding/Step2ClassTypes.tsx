@@ -43,6 +43,8 @@ interface Props {
 interface TypeState {
   enabled: boolean;
   price: string;
+  /** Pay now; instructor confirms date/time after booking. */
+  scheduleAfterBooking: boolean;
 }
 
 function customDrafts(existingTypes: VendorClassType[]): CustomClassDraft[] {
@@ -55,6 +57,7 @@ function customDrafts(existingTypes: VendorClassType[]): CustomClassDraft[] {
       description: type.description ?? "",
       price: type.price ? String(Number(type.price)) : "",
       active: type.is_active,
+      scheduleAfterBooking: type.scheduling_mode === "instructor_contacts",
     }));
 }
 
@@ -85,6 +88,7 @@ export function Step2ClassTypes({
       state[ct.key] = {
         enabled: existing ? existing.is_active : false,
         price: existing ? String(Number(existing.price) || "") : "",
+        scheduleAfterBooking: existing?.scheduling_mode === "instructor_contacts",
       };
     }
     return state;
@@ -139,6 +143,9 @@ export function Step2ClassTypes({
           class_type: ct.key,
           price: Number(types[ct.key].price) || 0,
           is_active: types[ct.key].enabled,
+          scheduling_mode: types[ct.key].scheduleAfterBooking
+            ? "instructor_contacts"
+            : "fixed_slot",
         })).filter((ct) => ct.is_active || existingTypes.some((row) => row.class_type === ct.class_type)),
         ...customClasses.map((row) => ({
           class_type: row.class_type,
@@ -146,6 +153,7 @@ export function Step2ClassTypes({
           description: row.description,
           price: row.price === "" ? 0 : Number(row.price),
           is_active: row.active,
+          scheduling_mode: row.scheduleAfterBooking ? "instructor_contacts" : "fixed_slot",
         })),
       ];
 
@@ -233,31 +241,58 @@ export function Step2ClassTypes({
               </label>
 
               {state.enabled && (
-                <div className="px-4 pb-4 pt-0">
-                  <label className="block text-sm font-medium text-zinc-700 mb-1.5">
-                    Price per student ($)
-                  </label>
-                  <div className="relative w-40">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
-                      $
-                    </span>
+                <div className="space-y-3 px-4 pb-4 pt-0">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-zinc-700">
+                      Price per student ($)
+                    </label>
+                    <div className="relative w-40">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        min="1"
+                        step="0.01"
+                        value={state.price}
+                        onChange={(e) =>
+                          setTypes((prev) => ({
+                            ...prev,
+                            [ct.key]: { ...prev[ct.key], price: e.target.value },
+                          }))
+                        }
+                        placeholder="0.00"
+                        required
+                        className="input-field w-full"
+                        style={{ paddingLeft: "1.75rem" }}
+                      />
+                    </div>
+                  </div>
+                  <label className="flex cursor-pointer items-start gap-3">
                     <input
-                      type="number"
-                      min="1"
-                      step="0.01"
-                      value={state.price}
+                      type="checkbox"
+                      checked={state.scheduleAfterBooking}
                       onChange={(e) =>
                         setTypes((prev) => ({
                           ...prev,
-                          [ct.key]: { ...prev[ct.key], price: e.target.value },
+                          [ct.key]: {
+                            ...prev[ct.key],
+                            scheduleAfterBooking: e.target.checked,
+                          },
                         }))
                       }
-                      placeholder="0.00"
-                      required
-                      className="input-field w-full"
-                      style={{ paddingLeft: "1.75rem" }}
+                      className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-zinc-900"
                     />
-                  </div>
+                    <span>
+                      <span className="block text-sm font-medium text-zinc-800">
+                        Schedule after booking (1:1 / by appointment)
+                      </span>
+                      <span className="mt-0.5 block text-sm text-zinc-500">
+                        Students pay without picking a date. You reach out to confirm a time that
+                        works for them.
+                      </span>
+                    </span>
+                  </label>
                 </div>
               )}
               {isDashboard && publicSlug && (

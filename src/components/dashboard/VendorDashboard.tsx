@@ -130,6 +130,11 @@ function NavIcon({ active, path }: { active: boolean; path: string }) {
 
 const TEMPLATE_META: { type: EmailTemplateType; name: string; defaultTiming: string }[] = [
   { type: "confirmation", name: "Booking Confirmation", defaultTiming: "Sent immediately on booking" },
+  {
+    type: "confirmation_schedule_later",
+    name: "Schedule-later Confirmation",
+    defaultTiming: "Sent immediately when a student books without a fixed date",
+  },
   { type: "reminder", name: "Class Reminder", defaultTiming: "24 hours before" },
   { type: "followup", name: "Post-Class Follow-Up", defaultTiming: "1 day after" },
 ];
@@ -343,7 +348,7 @@ export function VendorDashboard(props: Props) {
   }
 
   async function toggleTemplate(type: EmailTemplateType, next: boolean) {
-    if (type === "confirmation") return; // always on — content is editable, delivery is not
+    if (type === "confirmation" || type === "confirmation_schedule_later") return; // always on
     setTemplates((prev) => ({ ...prev, [type]: { ...prev[type], type, is_active: next } }));
     await fetch("/api/onboarding/email-template", {
       method: "POST",
@@ -358,9 +363,9 @@ export function VendorDashboard(props: Props) {
     >
       {/* Sidebar (desktop) */}
       <aside
-        className={`sticky top-[var(--header-height)] hidden h-[calc(100vh-var(--header-height))] w-[232px] shrink-0 flex-col self-start overflow-y-auto md:flex ${DASH_SIDEBAR_BG}`}
+        className={`sticky top-[var(--header-height)] hidden h-[calc(100vh-var(--header-height))] w-[232px] shrink-0 flex-col self-start overflow-hidden md:flex ${DASH_SIDEBAR_BG}`}
       >
-        <nav className="flex-1 space-y-0.5 px-3 py-5">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-5">
           {NAV_ITEMS.map((item) => {
             const active = tab === item.id;
             return (
@@ -404,24 +409,41 @@ export function VendorDashboard(props: Props) {
             );
           })}
         </nav>
-        <div className={`mx-3 flex items-center gap-3 border-t px-2 py-4 ${DASH_BORDER}`}>
-          {user?.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Clerk-hosted avatar, fixed tiny size
-            <img src={user.imageUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
-          ) : (
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#C1440E] text-sm font-semibold text-white">
-              {firstName.charAt(0).toUpperCase()}
-            </div>
+        <div className={`mx-3 shrink-0 border-t px-2 ${DASH_BORDER}`}>
+          {publicProfileUrl && (
+            <Link
+              href={publicProfileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block py-3 !no-underline hover:!underline"
+            >
+              <span className={`block text-[11px] font-semibold uppercase tracking-[0.12em] ${DASH_MUTED}`}>
+                Your page
+              </span>
+              <span className="mt-1 block truncate text-[13px] font-medium leading-snug text-[#C1440E]">
+                {publicProfileUrl}
+              </span>
+            </Link>
           )}
-          <div className="min-w-0">
-            <p className={`!m-0 truncate text-sm font-medium leading-tight ${DASH_INK}`}>{firstName}</p>
-            <p className={`!m-0 truncate text-xs leading-tight ${DASH_MUTED}`}>Instructor</p>
+          <div className={`flex items-center gap-3 py-4 ${publicProfileUrl ? `border-t ${DASH_BORDER}` : ""}`}>
+            {user?.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- Clerk-hosted avatar, fixed tiny size
+              <img src={user.imageUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#C1440E] text-sm font-semibold text-white">
+                {firstName.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className={`!m-0 truncate text-sm font-medium leading-tight ${DASH_INK}`}>{firstName}</p>
+              <p className={`!m-0 truncate text-xs leading-tight ${DASH_MUTED}`}>Instructor</p>
+            </div>
           </div>
         </div>
       </aside>
 
       {/* Main content */}
-      <main className="min-w-0 flex-1 p-2 sm:p-3 md:p-4">
+      <main className="min-w-0 flex-1 p-2 pb-20 sm:p-3 sm:pb-20 md:p-4">
         <div className="min-h-full rounded-2xl bg-white shadow-[0_1px_2px_rgba(31,27,22,0.04),0_10px_30px_-12px_rgba(31,27,22,0.10)] ring-1 ring-[#ECE7E0]">
         <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
           {!bookingsEnabled && (
@@ -454,7 +476,6 @@ export function VendorDashboard(props: Props) {
               vendor={vendor}
               classTypes={classTypes}
               checkoutFees={checkoutFees}
-              publicProfileUrl={publicProfileUrl}
               onProfileSaved={handleProfileSaved}
               onClassTypesSaved={handleClassTypesSaved}
               onFeesSaved={setCheckoutFees}
@@ -543,6 +564,26 @@ export function VendorDashboard(props: Props) {
         classTypes={classTypes}
         onSaved={handleClassAdded}
       />
+      {publicProfileUrl && (
+        <div
+          className={`fixed inset-x-0 bottom-0 z-40 border-t px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] md:hidden ${DASH_PAGE_BG} ${DASH_BORDER}`}
+        >
+          <Link
+            href={publicProfileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between gap-3 !no-underline"
+          >
+            <span className="min-w-0">
+              <span className={`block text-[11px] font-semibold uppercase tracking-[0.12em] ${DASH_MUTED}`}>
+                Your page
+              </span>
+              <span className="block truncate text-sm font-medium text-[#C1440E]">{publicProfileUrl}</span>
+            </span>
+            <span className="shrink-0 text-sm font-medium text-[#C1440E]">Open</span>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -558,7 +599,6 @@ function OverviewTab({
   templates,
   stats,
   payout,
-  publicProfileUrl,
   onOpenReviews,
   onEditTemplate,
   onToggleTemplate,
@@ -586,21 +626,14 @@ function OverviewTab({
   return (
     <div className="space-y-8">
       {/* Header row */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className={DASH_EYEBROW}>Instructor dashboard</p>
-          <h1 className={`mt-2 ${DASH_HERO_TITLE}`}>Welcome back, {firstName}</h1>
-          <p className={`!mb-0 !mt-1.5 text-sm ${DASH_MUTED}`}>
-            {location
-              ? `${vendorName} · ${location}`
-              : "Manage your listing, classes, and student communications."}
-          </p>
-        </div>
-        {publicProfileUrl && (
-          <Link href={publicProfileUrl} target="_blank" className={`mt-0.5 ${DASH_LINK}`}>
-            Preview my listing →
-          </Link>
-        )}
+      <div>
+        <p className={DASH_EYEBROW}>Instructor dashboard</p>
+        <h1 className={`mt-2 ${DASH_HERO_TITLE}`}>Welcome back, {firstName}</h1>
+        <p className={`!mb-0 !mt-1.5 text-sm ${DASH_MUTED}`}>
+          {location
+            ? `${vendorName} · ${location}`
+            : "Manage your listing, classes, and student communications."}
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -1057,7 +1090,7 @@ function timingSummary(
   t: Partial<VendorEmailTemplate> | undefined,
   defaultTiming: string
 ): string {
-  if (type === "confirmation") return defaultTiming;
+  if (type === "confirmation" || type === "confirmation_schedule_later") return defaultTiming;
   if (t?.send_mode === "scheduled" && t?.scheduled_at) {
     const d = new Date(t.scheduled_at);
     if (!Number.isNaN(d.getTime())) {
@@ -1154,7 +1187,8 @@ function EmailTemplatesPanel({
       <div className="flex flex-col gap-4">
         {TEMPLATE_META.map(({ type, name, defaultTiming }) => {
           const t = templates[type];
-          const isConfirmation = type === "confirmation";
+          const isConfirmation =
+            type === "confirmation" || type === "confirmation_schedule_later";
           const active = isConfirmation ? true : t?.is_active ?? true;
           const timingLabel = timingSummary(type, t, defaultTiming);
           const typeMetrics = metrics?.byType[type];
@@ -1375,7 +1409,6 @@ function ListingTab({
   vendor,
   classTypes,
   checkoutFees,
-  publicProfileUrl,
   onProfileSaved,
   onClassTypesSaved,
   onFeesSaved,
@@ -1384,7 +1417,6 @@ function ListingTab({
   vendor: VendorProfile;
   classTypes: VendorClassType[];
   checkoutFees: VendorCheckoutFee[];
-  publicProfileUrl: string | null;
   onProfileSaved: (vendor: VendorProfile) => void;
   onClassTypesSaved: (classTypes: VendorClassType[]) => void;
   onFeesSaved: (fees: VendorCheckoutFee[]) => void;
@@ -1396,18 +1428,11 @@ function ListingTab({
 }) {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className={DASH_PAGE_TITLE}>My Listing</h1>
-          <p className={`!mb-0 !mt-1.5 text-sm ${DASH_MUTED}`}>
-            Edit everything students see on your public listing.
-          </p>
-        </div>
-        {publicProfileUrl && (
-          <Link href={publicProfileUrl} target="_blank" className={`mt-0.5 ${DASH_LINK}`}>
-            Preview my listing →
-          </Link>
-        )}
+      <div>
+        <h1 className={DASH_PAGE_TITLE}>My Listing</h1>
+        <p className={`!mb-0 !mt-1.5 text-sm ${DASH_MUTED}`}>
+          Edit everything students see on your public listing.
+        </p>
       </div>
 
       <ListingSection>

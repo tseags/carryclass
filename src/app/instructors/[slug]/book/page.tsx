@@ -96,6 +96,12 @@ export default async function VendorBookPage({ params, searchParams }: PageProps
     key: card.key,
     label: bookChoiceLabel(card),
   }));
+  const classCatalog = activeCards.map((card) => ({
+    key: card.key,
+    label: bookChoiceLabel(card),
+    schedulingMode: card.schedulingMode,
+    priceCents: card.priceCents,
+  }));
   const refundPolicy = profile
     ? cancellationPolicyLabel(
         profile.cancellation_policy,
@@ -142,6 +148,7 @@ export default async function VendorBookPage({ params, searchParams }: PageProps
             sessions={sessions}
             refundPolicy={refundPolicy}
             extraClassChoices={extraClassChoices}
+            classCatalog={classCatalog}
             initialClassKey={requestedClass}
             checkoutFees={catalog?.fees ?? []}
             catalogInitialPriceCents={catalogInitialPriceCents}

@@ -5,8 +5,11 @@ import Link from "next/link";
 import { PLATFORM_SERVICE_FEE_PERCENT_LABEL } from "@/lib/booking-constants";
 import {
   PLATFORM_FEE_LINE_LABEL,
+  applicableFeeSnapshots,
+  buildCheckoutAmounts,
   formatCents,
   type FeeRule,
+  type SchedulingMode,
 } from "@/lib/instructor-catalog";
 import {
   buildCartCheckoutAmounts,
@@ -16,6 +19,13 @@ import {
   type CartSessionLike,
 } from "@/lib/booking-cart";
 import { BookingPaymentStep } from "./BookingPaymentStep";
+
+export type BookClassChoice = {
+  key: string;
+  label: string;
+  schedulingMode: SchedulingMode;
+  priceCents: number | null;
+};
 
 export type SerializableSession = {
   id: string;
@@ -36,6 +46,8 @@ type Props = {
   refundPolicy: string | null;
   /** Active classes besides the three CCW types. CCW choices stay in the list. */
   extraClassChoices?: { key: string; label: string }[];
+  /** Full catalog with scheduling mode — preferred over CCW defaults when present. */
+  classCatalog?: BookClassChoice[];
   initialClassKey?: string | null;
   checkoutFees?: FeeRule[];
   catalogInitialPriceCents?: number | null;
@@ -232,20 +244,53 @@ export function VendorBookForm({
   sessions,
   refundPolicy,
   extraClassChoices = [],
+  classCatalog,
   initialClassKey = null,
   checkoutFees = [],
   catalogInitialPriceCents = null,
 }: Props) {
-  const filterOptions = [
-    { key: "__all__", label: "All" },
-    ...CCW_CLASS_CHOICES,
-    ...extraClassChoices.filter((choice) => !CCW_CLASS_CHOICES.some((ccw) => ccw.key === choice.key)),
-  ];
+  const filterOptions =
+    classCatalog && classCatalog.length > 0
+      ? classCatalog.map((c) => ({ key: c.key, label: c.label }))
+      : [
+          { key: "__all__", label: "All" },
+          ...CCW_CLASS_CHOICES,
+          ...extraClassChoices.filter(
+            (choice) => !CCW_CLASS_CHOICES.some((ccw) => ccw.key === choice.key)
+          ),
+        ];
+  const schedulingByKey = useMemo(() => {
+    const map = new Map<string, SchedulingMode>();
+    for (const card of classCatalog ?? []) {
+      map.set(card.key, card.schedulingMode);
+    }
+    return map;
+  }, [classCatalog]);
+  const priceByKey = useMemo(() => {
+    const map = new Map<string, number | null>();
+    for (const card of classCatalog ?? []) {
+      map.set(card.key, card.priceCents);
+    }
+    return map;
+  }, [classCatalog]);
+  const hasScheduleLaterClasses = useMemo(
+    () => [...schedulingByKey.values()].some((mode) => mode === "instructor_contacts"),
+    [schedulingByKey]
+  );
+
+  const initialIsScheduleLater =
+    Boolean(initialClassKey) &&
+    (classCatalog?.find((c) => c.key === initialClassKey)?.schedulingMode ===
+      "instructor_contacts");
   const [classTypeStepComplete, setClassTypeStepComplete] = useState(Boolean(initialClassKey));
   const [selectedClassFilter, setSelectedClassFilter] = useState<string | null>(initialClassKey);
   const [cartIds, setCartIds] = useState<string[]>([]);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
-  const [calendarCommitted, setCalendarCommitted] = useState(false);
+  const [calendarCommitted, setCalendarCommitted] = useState(initialIsScheduleLater);
+  /** Catalog key when the selected class is schedule-after-booking (no session ids). */
+  const [scheduleLaterKey, setScheduleLaterKey] = useState<string | null>(
+    initialIsScheduleLater ? initialClassKey : null
+  );
 
   const sessionsForType = useMemo(() => {
     if (!classTypeStepComplete || selectedClassFilter === null) return [];
@@ -322,16 +367,36 @@ export function VendorBookForm({
     return pendingIds.length === 1;
   }, [isInitialPick, pendingSessions, availableInitial, pendingIds.length]);
 
-  const amounts = buildCartCheckoutAmounts(
-    cartSessions.map(toCartSession),
-    checkoutFees,
-    catalogInitialPriceCents
-  );
+  const scheduleLaterMode =
+    selectedClassFilter != null &&
+    schedulingByKey.get(selectedClassFilter) === "instructor_contacts";
+  const amounts = scheduleLaterKey
+    ? buildCheckoutAmounts(
+        priceByKey.get(scheduleLaterKey) ?? 0,
+        applicableFeeSnapshots(checkoutFees, scheduleLaterKey)
+      )
+    : buildCartCheckoutAmounts(
+        cartSessions.map(toCartSession),
+        checkoutFees,
+        catalogInitialPriceCents
+      );
   const feeNotes = new Map(checkoutFees.map((fee) => [fee.id, fee.note]));
-  /** Cart has at least one committed session (details stay available while adding more). */
-  const cartReady = cartIds.length > 0;
+  /** Cart has a committed session or a schedule-later class. */
+  const cartReady = cartIds.length > 0 || Boolean(scheduleLaterKey);
 
   function selectClassType(key: string) {
+    const mode = schedulingByKey.get(key) ?? "fixed_slot";
+    setSelectedClassFilter(key);
+    setClassTypeStepComplete(true);
+    setPendingIds([]);
+    setError(null);
+    if (mode === "instructor_contacts") {
+      setScheduleLaterKey(key);
+      setCartIds([]);
+      setCalendarCommitted(true);
+      return;
+    }
+    setScheduleLaterKey(null);
     const nextSessions = applyClassFilter(key, sessions);
     const sorted = [...nextSessions].sort(
       (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
@@ -341,13 +406,9 @@ export function VendorBookForm({
       .map((s) => formatDateKeyInTz(new Date(s.startsAt), nextTz))
       .sort();
     const firstStartsAt = sorted[0] ? new Date(sorted[0].startsAt) : new Date();
-    setSelectedClassFilter(key);
-    setClassTypeStepComplete(true);
     setSelectedDateKey(nextDates[0] ?? "");
     setCurrentMonth(new Date(firstStartsAt.getFullYear(), firstStartsAt.getMonth(), 1));
-    setPendingIds([]);
     setCalendarCommitted(false);
-    setError(null);
   }
 
   function editClassTypeStep() {
@@ -355,6 +416,7 @@ export function VendorBookForm({
     setSelectedClassFilter(null);
     setPendingIds([]);
     setCalendarCommitted(false);
+    setScheduleLaterKey(null);
     setError(null);
   }
 
@@ -384,6 +446,7 @@ export function VendorBookForm({
     setSelectedClassFilter(null);
     setPendingIds([]);
     setCalendarCommitted(false);
+    setScheduleLaterKey(null);
     setError(null);
   }
 
@@ -412,7 +475,7 @@ export function VendorBookForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (cartIds.length === 0) {
+    if (!scheduleLaterKey && cartIds.length === 0) {
       setError("Choose a class session.");
       return;
     }
@@ -425,18 +488,29 @@ export function VendorBookForm({
     setPhoneError(null);
     setSubmitting(true);
     try {
+      const payload = scheduleLaterKey
+        ? {
+            vendorSlug,
+            classType: scheduleLaterKey,
+            schedulingMode: "instructor_contacts" as const,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            customerEmail: customerEmail.trim(),
+            customerPhone: customerPhone.trim(),
+          }
+        : {
+            vendorSlug,
+            classSessionIds: cartIds,
+            classSessionId: cartIds[0],
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            customerEmail: customerEmail.trim(),
+            customerPhone: customerPhone.trim(),
+          };
       const res = await fetch("/api/bookings/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vendorSlug,
-          classSessionIds: cartIds,
-          classSessionId: cartIds[0],
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          customerEmail: customerEmail.trim(),
-          customerPhone: customerPhone.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json()) as { clientSecret?: string; error?: string };
       if (!res.ok) {
@@ -455,7 +529,7 @@ export function VendorBookForm({
     }
   }
 
-  if (sessions.length === 0) {
+  if (sessions.length === 0 && !hasScheduleLaterClasses) {
     return (
       <div className="rounded-2xl border border-[#e2ddd1] bg-[#fefcf9] p-8 text-center">
         <p className="text-sm text-zinc-800">
@@ -472,10 +546,15 @@ export function VendorBookForm({
     );
   }
 
-  if (paymentClientSecret && cartSessions.length > 0) {
-    const whenLabel = cartSessions
-      .map((s) => `${sessionTitle(s)}: ${formatSessionDateLong(s)} · ${formatSessionTime(s)}`)
-      .join(" · ");
+  if (paymentClientSecret && (cartSessions.length > 0 || scheduleLaterKey)) {
+    const classTitle = scheduleLaterKey
+      ? filterLabel(scheduleLaterKey, filterOptions)
+      : cartSessions.map((s) => sessionTitle(s)).join(" + ");
+    const whenLabel = scheduleLaterKey
+      ? `${vendorName} will reach out after booking to confirm a date and time that works for you.`
+      : cartSessions
+          .map((s) => `${sessionTitle(s)}: ${formatSessionDateLong(s)} · ${formatSessionTime(s)}`)
+          .join(" · ");
     return (
       <BookingPaymentStep
         clientSecret={paymentClientSecret}
@@ -484,7 +563,7 @@ export function VendorBookForm({
           setError(null);
         }}
         summary={{
-          classTitle: cartSessions.map((s) => sessionTitle(s)).join(" + "),
+          classTitle,
           whenLabel,
           customerName: `${firstName.trim()} ${lastName.trim()}`,
           customerEmail: customerEmail.trim(),
@@ -630,7 +709,11 @@ export function VendorBookForm({
                 classTypeStepComplete ? "text-zinc-900" : "text-zinc-400"
               }`}
             >
-              {isInitialPick ? "Pick two days & sessions" : "Pick a date & session"}
+              {scheduleLaterMode || scheduleLaterKey
+                ? "Scheduling"
+                : isInitialPick
+                  ? "Pick two days & sessions"
+                  : "Pick a date & session"}
             </h2>
           </div>
 
@@ -640,7 +723,27 @@ export function VendorBookForm({
             </p>
           )}
 
-          {classTypeStepComplete && calendarCommitted && (
+          {classTypeStepComplete && calendarCommitted && scheduleLaterKey && (
+            <div className="mt-4 space-y-3">
+              <p className="text-sm leading-snug text-zinc-700">
+                <span className="font-medium text-zinc-900">
+                  {filterLabel(scheduleLaterKey, filterOptions)}
+                </span>
+                {" — "}
+                {vendorName} will reach out after booking to confirm a date and time that works for
+                you. They like to work around student availability.
+              </p>
+              <button
+                type="button"
+                onClick={editClassTypeStep}
+                className="text-xs font-medium text-zinc-600 underline-offset-2 hover:underline"
+              >
+                Change class
+              </button>
+            </div>
+          )}
+
+          {classTypeStepComplete && calendarCommitted && !scheduleLaterKey && (
             <div className="mt-4 space-y-3">
               <p className="text-sm leading-snug text-zinc-700">
                 <span className="text-zinc-500">In your cart:</span>{" "}
@@ -669,7 +772,30 @@ export function VendorBookForm({
             </div>
           )}
 
-          {step2Active && (
+          {step2Active && scheduleLaterMode && (
+            <div className="mt-4 space-y-3">
+              <p className="text-sm leading-snug text-zinc-700">
+                No need to pick a date now. {vendorName} will reach out after booking to confirm a
+                date and time that works for you.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedClassFilter) {
+                    setScheduleLaterKey(selectedClassFilter);
+                    setCalendarCommitted(true);
+                    setCartIds([]);
+                    setError(null);
+                  }
+                }}
+                className="btn-primary small w-button"
+              >
+                Continue
+              </button>
+            </div>
+          )}
+
+          {step2Active && !scheduleLaterMode && (
             <>
               {isInitialPick && (
                 <p className="mt-2 text-sm leading-snug text-zinc-600">
@@ -982,28 +1108,48 @@ export function VendorBookForm({
             <CardIcon type="cart" onTan={focusStep === 4} />
             <h2 className="!mb-0 text-xs font-semibold text-zinc-900">Order summary</h2>
           </div>
-          {cartSessions.length > 0 && (
+          {(cartSessions.length > 0 || scheduleLaterKey) && (
             <ul
               className="space-y-2 text-zinc-700"
               style={{ listStyle: "none", margin: "1.25rem 0 0", padding: 0 }}
             >
-              {cartSessions.map((s) => (
-                <li key={s.id} className="flex justify-between gap-3 text-xs">
+              {scheduleLaterKey ? (
+                <li className="flex justify-between gap-3 text-xs">
                   <span className="min-w-0">
-                    <span className="font-medium text-zinc-900">{sessionTitle(s)}</span>
+                    <span className="font-medium text-zinc-900">
+                      {filterLabel(scheduleLaterKey, filterOptions)}
+                    </span>
                     <span className="mt-0.5 block text-zinc-500">
-                      {formatSessionDateLong(s)} · {formatSessionTime(s)}
+                      Date &amp; time confirmed after booking
                     </span>
                   </span>
                   <button
                     type="button"
-                    onClick={() => removeFromCart(s.id)}
+                    onClick={editClassTypeStep}
                     className="shrink-0 text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline"
                   >
-                    Remove
+                    Change
                   </button>
                 </li>
-              ))}
+              ) : (
+                cartSessions.map((s) => (
+                  <li key={s.id} className="flex justify-between gap-3 text-xs">
+                    <span className="min-w-0">
+                      <span className="font-medium text-zinc-900">{sessionTitle(s)}</span>
+                      <span className="mt-0.5 block text-zinc-500">
+                        {formatSessionDateLong(s)} · {formatSessionTime(s)}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(s.id)}
+                      className="shrink-0 text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))
+              )}
             </ul>
           )}
           <ul

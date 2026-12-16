@@ -97,19 +97,31 @@ export async function sendInstructorBookingNotificationEmail(input: {
   }
 
   const session = booking.classSession;
-  const tz = session.timezone || "America/Los_Angeles";
-  const classLabel = classTypeLabel(session.classType, session.title);
-  const classDate = formatInTimezone(session.startsAt, tz, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  const classTime = formatInTimezone(session.startsAt, tz, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
+  const scheduleLater =
+    booking.schedulingMode === "instructor_contacts" || !session;
+  const tz = session?.timezone || "America/Los_Angeles";
+  const classLabel = classTypeLabel(
+    booking.bookedClassType || session?.classType || "class",
+    session?.title ?? null
+  );
+  const classDate = session
+    ? formatInTimezone(session.startsAt, tz, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "To be scheduled";
+  const classTime = session
+    ? formatInTimezone(session.startsAt, tz, {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+      })
+    : "Reach out to confirm a time";
+  const whenLine = scheduleLater
+    ? "Date & time: reach out to the student to confirm"
+    : `${classDate} · ${classTime}`;
   const confirmation = booking.confirmationCode?.trim() || "—";
   const studentName = booking.customerName.trim() || "Student";
   const studentEmail = booking.customerEmail.trim() || "—";
@@ -120,7 +132,9 @@ export async function sendInstructorBookingNotificationEmail(input: {
   const companyName =
     booking.vendor.name?.trim() || profile?.name?.trim() || "your listing";
 
-  const subject = `New booking: ${studentName} — ${classLabel} on ${classDate}`;
+  const subject = scheduleLater
+    ? `New booking: ${studentName} — ${classLabel} (schedule after booking)`
+    : `New booking: ${studentName} — ${classLabel} on ${classDate}`;
   const text = [
     `You have a new booking on CarryClass.`,
     "",
@@ -131,7 +145,7 @@ export async function sendInstructorBookingNotificationEmail(input: {
     "",
     "Class:",
     `• ${classLabel}`,
-    `• ${classDate} · ${classTime}`,
+    `• ${whenLine}`,
     "",
     `Confirmation #: ${confirmation}`,
     `Class amount: ${amount}`,
@@ -155,7 +169,7 @@ export async function sendInstructorBookingNotificationEmail(input: {
       <p style="margin-bottom:4px;"><strong>Class</strong></p>
       <ul style="margin:0 0 16px;padding-left:20px;">
         <li>${escapeHtml(classLabel)}</li>
-        <li>${escapeHtml(classDate)} · ${escapeHtml(classTime)}</li>
+        <li>${escapeHtml(whenLine)}</li>
       </ul>
       <p><strong>Confirmation #</strong> ${escapeHtml(confirmation)}<br/>
       <strong>Class amount</strong> ${escapeHtml(amount)}</p>

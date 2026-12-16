@@ -92,7 +92,12 @@ Thank you,
   });
 
   it("greets with the student first name in every template", () => {
-    for (const type of ["confirmation", "reminder", "followup"] as const) {
+    for (const type of [
+      "confirmation",
+      "confirmation_schedule_later",
+      "reminder",
+      "followup",
+    ] as const) {
       expect(resolveTemplateContent(type, undefined).body.startsWith("Hi {first_name},")).toBe(
         true
       );

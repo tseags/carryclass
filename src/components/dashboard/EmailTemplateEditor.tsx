@@ -25,19 +25,22 @@ interface TemplateState {
 }
 
 interface Props {
-  type: "confirmation" | "reminder" | "followup";
+  type: "confirmation" | "confirmation_schedule_later" | "reminder" | "followup";
   initial: Partial<VendorEmailTemplate>;
   onSave: (fields: Partial<VendorEmailTemplate>) => Promise<void>;
 }
 
 const TYPE_LABELS = {
   confirmation: "Booking confirmation",
+  confirmation_schedule_later: "Schedule-later confirmation",
   reminder: "Reminder email",
   followup: "Follow-up email",
 };
 
 const TYPE_DESCRIPTIONS = {
-  confirmation: "Sent immediately when a student books a class. Required — always on.",
+  confirmation: "Sent immediately when a student books a dated class. Required — always on.",
+  confirmation_schedule_later:
+    "Sent when a student books a class you’ll schedule after payment. Required — always on.",
   reminder: "Sent before the class to remind the student.",
   followup: "Sent after the class to gather feedback or encourage rebooking.",
 };
@@ -82,7 +85,7 @@ export function EmailTemplateEditor({ type, initial, onSave }: Props) {
         <div>
           <div className="flex items-center gap-2">
             <h3 className="font-semibold text-zinc-800">{TYPE_LABELS[type]}</h3>
-            {type === "confirmation" && (
+            {(type === "confirmation" || type === "confirmation_schedule_later") && (
               <span className="text-xs bg-zinc-100 text-zinc-500 px-2 py-0.5 rounded-full">
                 Always on
               </span>
@@ -91,7 +94,7 @@ export function EmailTemplateEditor({ type, initial, onSave }: Props) {
           <p className="text-sm text-zinc-500 mt-0.5">{TYPE_DESCRIPTIONS[type]}</p>
         </div>
 
-        {type !== "confirmation" && (
+        {type !== "confirmation" && type !== "confirmation_schedule_later" && (
           <label className="relative flex-shrink-0 cursor-pointer">
             <input
               type="checkbox"
@@ -106,9 +109,9 @@ export function EmailTemplateEditor({ type, initial, onSave }: Props) {
       </div>
 
       {/* Body */}
-      <div className={`p-5 space-y-4 ${!state.is_active && type !== "confirmation" ? "opacity-50 pointer-events-none" : ""}`}>
+      <div className={`p-5 space-y-4 ${!state.is_active && type !== "confirmation" && type !== "confirmation_schedule_later" ? "opacity-50 pointer-events-none" : ""}`}>
         {/* Timing selector */}
-        {type !== "confirmation" && (
+        {type !== "confirmation" && type !== "confirmation_schedule_later" && (
           <div>
             <label className="block text-xs font-medium text-zinc-600 mb-1.5">
               Send timing

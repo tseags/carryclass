@@ -317,6 +317,12 @@ function drawTable(ctx: Ctx, rows: LineItem[]) {
 }
 
 function classSchedule(data: BookingConfirmation): { date: string; time: string } {
+  if (data.scheduleLater || !data.startsAt) {
+    return {
+      date: "To be confirmed by your instructor",
+      time: "Instructor will reach out to lock in a time",
+    };
+  }
   const date = formatInTz(data.startsAt, data.timezone, {
     weekday: "long",
     month: "long",

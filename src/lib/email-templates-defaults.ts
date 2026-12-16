@@ -7,7 +7,11 @@
  * Safe to import from client components — no server-only dependencies.
  */
 
-export type EmailTemplateType = "confirmation" | "reminder" | "followup";
+export type EmailTemplateType =
+  | "confirmation"
+  | "confirmation_schedule_later"
+  | "reminder"
+  | "followup";
 
 /** Merge tags rendered at send-time from booking/class/vendor data. */
 export const MERGE_TAGS = [
@@ -16,6 +20,7 @@ export const MERGE_TAGS = [
   "{class_type}",
   "{class_date}",
   "{class_time}",
+  "{scheduling_note}",
   "{company_name}",
   "{instructor_name}",
   "{instructor_email}",
@@ -24,6 +29,9 @@ export const MERGE_TAGS = [
   "{what_to_bring_link}",
   "{rebooking_link}",
 ] as const;
+
+export const DEFAULT_SCHEDULING_NOTE =
+  "Your instructor will reach out to confirm a date and time that works for you.";
 
 interface DefaultTemplate {
   subject: string;
@@ -48,6 +56,27 @@ Please bring a valid photo ID and the following items listed [here]({what_to_bri
 Please keep all firearms unloaded and leave all ammunition in your vehicle.
 
 If you have any questions before class, you can respond directly to this email.
+
+Thank you,
+{instructor_name}`,
+  },
+  confirmation_schedule_later: {
+    subject: "You're booked, {first_name} — {class_type} (we'll confirm your time)",
+    body: `Hi {first_name},
+
+Thanks for booking your {class_type} with {company_name}. Your payment is confirmed.
+
+**Here are your booking details:**
+• Confirmation #: {confirmation_code}
+• Class: {class_type}
+
+{scheduling_note}
+
+Please bring a valid photo ID and the following items listed [here]({what_to_bring_link}) once your date is set.
+
+Please keep all firearms unloaded and leave all ammunition in your vehicle.
+
+If you have any questions, you can respond directly to this email.
 
 Thank you,
 {instructor_name}`,
@@ -288,6 +317,7 @@ export function emailPreviewMergeValues(input?: EmailPreviewContext): Record<str
     class_type: "CCW Initial: Day 1",
     class_date: "Saturday, October 10, 2026",
     class_time: "9:00 AM PDT",
+    scheduling_note: DEFAULT_SCHEDULING_NOTE,
     company_name: companyName,
     instructor_name: signOff,
     instructor_email: input?.vendorEmail?.trim() || "instructor@example.com",

@@ -21,7 +21,7 @@ export async function getBookingSessionStarts(bookingId: string): Promise<Date[]
   });
   if (!booking) return [];
   const starts = [
-    booking.classSession.startsAt,
+    ...(booking.classSession ? [booking.classSession.startsAt] : []),
     ...booking.bookingSessions.map((row) => row.classSession.startsAt),
   ];
   return [...new Map(starts.map((d) => [d.getTime(), d])).values()];
@@ -57,10 +57,12 @@ export async function markBookingRefundedAndFreeSeats(bookingId: string): Promis
   if (booking.status !== "PAID") return false;
 
   const sessionIds = [
-    ...new Set([
-      booking.classSessionId,
-      ...booking.bookingSessions.map((row) => row.classSessionId),
-    ]),
+    ...new Set(
+      [
+        booking.classSessionId,
+        ...booking.bookingSessions.map((row) => row.classSessionId),
+      ].filter((id): id is string => Boolean(id))
+    ),
   ];
 
   const updated = await prisma.booking.updateMany({

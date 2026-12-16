@@ -24,8 +24,8 @@ export async function POST(req: NextRequest) {
   if (scheduled_at !== undefined) fields.scheduled_at = scheduled_at;
   if (from_email !== undefined) fields.from_email = from_email;
 
-  // Booking confirmation is always on — editable content, not optional delivery.
-  if (type === "confirmation") {
+  // Booking confirmations are always on — editable content, not optional delivery.
+  if (type === "confirmation" || type === "confirmation_schedule_later") {
     fields.is_active = true;
   }
 

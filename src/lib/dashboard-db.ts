@@ -189,6 +189,8 @@ export async function getDashboardRegistrations(
         paidAt: true,
         createdAt: true,
         classSessionId: true,
+        bookedClassType: true,
+        schedulingMode: true,
         classSession: { select: { startsAt: true, title: true, classType: true } },
       },
     });
@@ -200,7 +202,7 @@ export async function getDashboardRegistrations(
       customerPhone: row.customerPhone,
       confirmationCode: row.confirmationCode,
       classTitle: row.classSession?.title ?? null,
-      classType: row.classSession?.classType ?? null,
+      classType: row.classSession?.classType ?? row.bookedClassType ?? null,
       classDate: row.classSession?.startsAt?.toISOString() ?? null,
       registeredOn: row.createdAt.toISOString(),
       status: row.status,
@@ -288,19 +290,27 @@ export async function getDashboardRegistrationCountsByStartMinute(
   try {
     const groups = await prisma.booking.groupBy({
       by: ["classSessionId"],
-      where: { vendorId, status: { in: ["PAID", "PENDING"] } },
+      where: {
+        vendorId,
+        status: { in: ["PAID", "PENDING"] },
+        classSessionId: { not: null },
+      },
       _count: { _all: true },
     });
     if (groups.length === 0) return {};
 
+    const sessionIds = groups
+      .map((g) => g.classSessionId)
+      .filter((id): id is string => Boolean(id));
     const sessions = await prisma.classSession.findMany({
-      where: { id: { in: groups.map((g) => g.classSessionId) } },
+      where: { id: { in: sessionIds } },
       select: { id: true, startsAt: true },
     });
     const sessionMinute = new Map(sessions.map((s) => [s.id, classStartMinute(s.startsAt)]));
 
     const counts: Record<number, number> = {};
     for (const group of groups) {
+      if (!group.classSessionId) continue;
       const minute = sessionMinute.get(group.classSessionId);
       if (minute == null) continue;
       counts[minute] = (counts[minute] ?? 0) + group._count._all;
@@ -516,6 +526,7 @@ async function loadPaymentRows(
         customerName: true,
         classAmountCents: true,
         stripePaymentIntentId: true,
+        bookedClassType: true,
         classSession: { select: { startsAt: true, title: true, classType: true } },
       },
     });
@@ -531,7 +542,10 @@ async function loadPaymentRows(
         createdAt: row.createdAt.toISOString(),
         paidAt: row.paidAt?.toISOString() ?? null,
         classStartsAt: row.classSession?.startsAt?.toISOString() ?? null,
-        classType: row.classSession?.classType?.trim().toLowerCase() || null,
+        classType:
+          row.classSession?.classType?.trim().toLowerCase() ||
+          row.bookedClassType?.trim().toLowerCase() ||
+          null,
         classTitle: row.classSession?.title ?? null,
         studentName: row.customerName?.trim() || "Student",
         classAmountCents: row.classAmountCents,

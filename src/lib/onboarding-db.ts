@@ -55,6 +55,8 @@ export interface VendorProfile {
   updated_at: string;
 }
 
+export type ClassSchedulingMode = "fixed_slot" | "instructor_contacts";
+
 export interface VendorClassType {
   id: string;
   vendor_id: string;
@@ -66,6 +68,12 @@ export interface VendorClassType {
   /** Short student-facing description for other classes. */
   description?: string | null;
   sort_order?: number | null;
+  /**
+   * How students book this class:
+   * - fixed_slot: pick a dated session at checkout (default)
+   * - instructor_contacts: pay now; instructor confirms date/time after booking
+   */
+  scheduling_mode?: ClassSchedulingMode;
 }
 
 export interface VendorCheckoutFee {
@@ -393,6 +401,10 @@ export async function advanceOnboardingStep(
 
 // ── Class types ──────────────────────────────────────────────────────────────
 
+function mapSchedulingMode(raw: unknown): ClassSchedulingMode {
+  return raw === "instructor_contacts" ? "instructor_contacts" : "fixed_slot";
+}
+
 function mapClassType(row: Record<string, unknown>): VendorClassType {
   return {
     id: String(row.id),
@@ -403,6 +415,7 @@ function mapClassType(row: Record<string, unknown>): VendorClassType {
     display_name: row.display_name == null ? null : String(row.display_name),
     description: row.description == null ? null : String(row.description),
     sort_order: row.sort_order == null ? 0 : Number(row.sort_order),
+    scheduling_mode: mapSchedulingMode(row.scheduling_mode),
   };
 }
 
@@ -520,6 +533,7 @@ export async function saveClassTypes(
       display_name: type.display_name,
       description: type.description,
       sort_order: type.sort_order,
+      scheduling_mode: type.scheduling_mode,
     };
     if (current) {
       const { error } = await db.from("vendor_class_types").update(fields).eq("id", current.id);

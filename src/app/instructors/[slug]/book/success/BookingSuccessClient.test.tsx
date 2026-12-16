@@ -38,6 +38,7 @@ function confirmation(): BookingConfirmation {
     endsAt: "2026-11-09T01:00:00.000Z",
     timezone: "America/Los_Angeles",
     location: "123 Range Road, Oakland, CA",
+    scheduleLater: false,
     customerName: "Taylor Smith",
     customerEmail: "taylor@example.com",
     classAmountCents: 100,

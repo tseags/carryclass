@@ -11,7 +11,12 @@ interface Props {
   initialTemplates: Record<string, VendorEmailTemplate>;
 }
 
-const TEMPLATE_TYPES = ["confirmation", "reminder", "followup"] as const;
+const TEMPLATE_TYPES = [
+  "confirmation",
+  "confirmation_schedule_later",
+  "reminder",
+  "followup",
+] as const;
 
 export function EmailSettingsClient({
   vendorId,

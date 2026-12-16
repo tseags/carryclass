@@ -130,7 +130,7 @@ export async function loadRescheduleBooking(
       classSession: true,
     },
   });
-  if (!booking) return null;
+  if (!booking?.classSessionId || !booking.classSession) return null;
   return {
     id: booking.id,
     confirmationCode: booking.confirmationCode,

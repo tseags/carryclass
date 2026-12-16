@@ -27,7 +27,10 @@ import {
 
 export type { EmailTemplateType };
 
-const TIMING_OPTIONS: Record<Exclude<EmailTemplateType, "confirmation">, { value: string; label: string }[]> = {
+const TIMING_OPTIONS: Record<
+  Exclude<EmailTemplateType, "confirmation" | "confirmation_schedule_later">,
+  { value: string; label: string }[]
+> = {
   reminder: [
     { value: "24h_before", label: "24 hours before" },
     { value: "48h_before", label: "48 hours before" },
@@ -42,12 +45,15 @@ const TIMING_OPTIONS: Record<Exclude<EmailTemplateType, "confirmation">, { value
 
 const TYPE_LABELS: Record<EmailTemplateType, string> = {
   confirmation: "Booking Confirmation",
+  confirmation_schedule_later: "Schedule-later Confirmation",
   reminder: "Class Reminder",
   followup: "Post-Class Follow-Up",
 };
 
 const TYPE_DESCRIPTIONS: Record<EmailTemplateType, string> = {
-  confirmation: "Sent immediately when a student books a class.",
+  confirmation: "Sent immediately when a student books a dated class.",
+  confirmation_schedule_later:
+    "Sent immediately when a student books a class you’ll schedule after payment.",
   reminder: "Sent before the class as a friendly reminder.",
   followup: "Sent after the class to thank students and invite a review.",
 };
@@ -127,7 +133,8 @@ export function EmailEditorPanel({
     setTestMessage("");
   }, [type, template, vendorEmail]);
 
-  const isConfirmation = type === "confirmation";
+  const isConfirmation =
+    type === "confirmation" || type === "confirmation_schedule_later";
   const timingOptions = isConfirmation ? [] : TIMING_OPTIONS[type];
   const usingDefaultContent = !template?.subject?.trim() && !template?.body?.trim();
   const fromIsVerified =

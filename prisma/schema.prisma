@@ -281,8 +281,13 @@ model Booking {
   id        String @id @default(cuid())
   vendorId  String
   vendor    Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  classSessionId String
-  classSession ClassSession @relation(fields: [classSessionId], references: [id], onDelete: Cascade)
+  /// Null when the student paid for a schedule-after-booking (instructor_contacts) class.
+  classSessionId String?
+  classSession   ClassSession? @relation(fields: [classSessionId], references: [id], onDelete: Cascade)
+  /// Catalog class key purchased (always set for schedule-later; also set for fixed when known).
+  bookedClassType String?
+  /// "fixed_slot" | "instructor_contacts" — drives confirmation email variant.
+  schedulingMode  String?
 
   stripeCheckoutSessionId String? @unique
   stripePaymentIntentId   String?
@@ -319,13 +324,15 @@ model Booking {
 
   @@index([vendorId])
   @@index([classSessionId])
+  @@index([bookedClassType])
   @@index([status])
 }
 
 /// Fees quoted for a Checkout Session, copied onto Booking when payment completes.
 model CheckoutFeeSnapshot {
   id                String   @id @default(cuid())
-  classSessionId    String
+  /// Null for schedule-after-booking checkouts (no session yet).
+  classSessionId    String?
   classAmountCents  Int
   serviceFeeCents   Int
   passThroughFees   Json

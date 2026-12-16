@@ -16,6 +16,8 @@ export type CustomClassDraft = {
   description: string;
   price: string;
   active: boolean;
+  /** Pay now; instructor confirms date/time after booking. */
+  scheduleAfterBooking: boolean;
 };
 
 export function OtherClassesEditor({
@@ -126,6 +128,23 @@ export function OtherClassesEditor({
               className="input-field w-full"
             />
           </div>
+          <label className="mt-3 flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={row.scheduleAfterBooking}
+              onChange={(e) => update(index, { scheduleAfterBooking: e.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-zinc-900"
+            />
+            <span>
+              <span className="block text-sm font-medium text-zinc-800">
+                Schedule after booking (1:1 / by appointment)
+              </span>
+              <span className="mt-0.5 block text-sm text-zinc-500">
+                Students pay without picking a date. You reach out to confirm a time that works for
+                them.
+              </span>
+            </span>
+          </label>
         </div>
       ))}
 
@@ -141,6 +160,7 @@ export function OtherClassesEditor({
               description: "",
               price: "",
               active: true,
+              scheduleAfterBooking: false,
             },
           ])
         }
