@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { getVendorProfile, updateVendorProfile } from "@/lib/onboarding-db";
+import { updateVendorProfile } from "@/lib/onboarding-db";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 
 interface GoogleTokenResponse {
   access_token: string;
@@ -83,7 +84,8 @@ export async function GET(req: NextRequest) {
     if (primary) calendarId = primary.id;
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) {
     return NextResponse.redirect(`${baseUrl}/onboard/step/3?error=no_vendor`);
   }

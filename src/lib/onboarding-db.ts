@@ -343,6 +343,20 @@ export async function getVendorProfile(
   return (data as VendorProfile | null) ?? null;
 }
 
+/** Fetch onboarding vendor profile by primary key (team access, invites). */
+export async function getVendorProfileById(
+  vendorId: string
+): Promise<VendorProfile | null> {
+  const trimmed = vendorId.trim();
+  if (!trimmed) return null;
+  const { data } = await supabaseAdmin()
+    .from("vendors")
+    .select("*")
+    .eq("id", trimmed)
+    .maybeSingle();
+  return (data as VendorProfile | null) ?? null;
+}
+
 /** Published instructors whose live booking calendar should stay in sync. */
 export async function listPublishedVendorProfiles(): Promise<VendorProfile[]> {
   const { data, error } = await supabaseAdmin()

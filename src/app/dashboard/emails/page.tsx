@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import {
-  getVendorProfile,
   getEmailTemplates,
   getClassTypes,
   upsertEmailTemplate,
@@ -11,6 +10,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { EmailSettingsClient } from "./EmailSettingsClient";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 
 export default async function DashboardEmailsPage() {
   const { userId } = await auth();
@@ -21,7 +21,8 @@ export default async function DashboardEmailsPage() {
     redirect("/dashboard");
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) redirect("/onboard");
 
   const [templates, classTypes] = await Promise.all([

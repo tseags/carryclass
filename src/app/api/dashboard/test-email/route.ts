@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { Resend } from "resend";
-import { getVendorProfile, recordEmailEvent } from "@/lib/onboarding-db";
+import { recordEmailEvent } from "@/lib/onboarding-db";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { resolveFromAddress } from "@/lib/email-from";
 import {
   applyMergeTags,
@@ -25,7 +26,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }

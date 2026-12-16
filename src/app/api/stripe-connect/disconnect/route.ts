@@ -3,19 +3,20 @@ import { auth } from "@clerk/nextjs/server";
 import {
   getCalendarClasses,
   getClassTypes,
-  getVendorProfile,
   updateVendorProfile,
 } from "@/lib/onboarding-db";
 import { syncPublishedVendorToLive } from "@/lib/publish-vendor-live";
 import { revalidatePublishedVendorPaths } from "@/lib/publish-vendor-revalidate";
 import { getStripeConnectConfigError } from "@/lib/stripe-connect-config";
 import { getStripe } from "@/lib/stripe";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 
 export const runtime = "nodejs";
 
 /**
  * Disconnect Stripe Connect for the signed-in instructor.
  * Clears `stripe_account_id` and re-syncs the live listing so Book Now turns off.
+ * Owner-only — partners cannot unlink payouts.
  */
 export async function POST() {
   const { userId } = await auth();
@@ -23,10 +24,17 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vendor = await getVendorProfile(userId);
-  if (!vendor) {
+  const access = await resolveVendorAccess(userId);
+  if (!access) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
+  if (access.role !== "owner") {
+    return NextResponse.json(
+      { error: "Only the listing owner can disconnect Stripe." },
+      { status: 403 }
+    );
+  }
+  const vendor = access.vendor;
 
   const stripeAccountId = vendor.stripe_account_id?.trim() || null;
   if (!stripeAccountId) {

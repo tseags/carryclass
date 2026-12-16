@@ -8,6 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 import { getVendorProfile } from "@/lib/onboarding-db";
 import { userHasClaimedListing } from "@/lib/claim-db";
 import { ensureVendorRole } from "@/lib/auth/ensure-vendor-role";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { redirect } from "next/navigation";
 
 export const metadata = pageMetadata({
@@ -22,7 +23,11 @@ export default async function ClaimVendorListingPage() {
 
   if (userId) {
     await ensureVendorRole(userId, await currentUser());
-    const profile = await getVendorProfile(userId);
+    const access = await resolveVendorAccess(userId);
+    if (access?.role === "member" && access.vendor.is_published) {
+      redirect("/dashboard/vendor");
+    }
+    const profile = access?.role === "owner" ? access.vendor : await getVendorProfile(userId);
     const claimed = (await userHasClaimedListing(userId)) || Boolean(profile?.slug);
     if (claimed) {
       if (profile?.is_published) redirect("/dashboard/vendor");

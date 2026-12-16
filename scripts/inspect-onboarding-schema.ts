@@ -117,6 +117,22 @@ const EXPECTED: Record<string, string[]> = {
     "opened_at",
     "created_at",
   ],
+  vendor_members: [
+    "id",
+    "vendor_id",
+    "clerk_user_id",
+    "email",
+    "role",
+    "status",
+    "invite_token_hash",
+    "invited_by_clerk_user_id",
+    "invited_at",
+    "accepted_at",
+    "revoked_at",
+    "expires_at",
+    "created_at",
+    "updated_at",
+  ],
 };
 
 interface OpenApiSpec {

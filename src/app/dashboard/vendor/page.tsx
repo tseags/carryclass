@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
 import { ensureVendorRole } from "@/lib/auth/ensure-vendor-role";
 import {
-  getVendorProfile,
   getCalendarClasses,
   getClassTypes,
   getCheckoutFees,
@@ -21,6 +20,7 @@ import {
   classStartMinute,
 } from "@/lib/dashboard-db";
 import { VendorDashboard } from "@/components/dashboard/VendorDashboard";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 
 export default async function VendorDashboardPage({
   searchParams,
@@ -37,10 +37,11 @@ export default async function VendorDashboardPage({
     redirect("/sign-in?intent=vendor");
   }
 
-  const vendor = await getVendorProfile(userId);
-  if (!vendor?.is_published) {
+  const access = await resolveVendorAccess(userId);
+  if (!access?.vendor.is_published) {
     redirect("/onboard");
   }
+  const vendor = access.vendor;
 
   // Published listing is enough; heal stale Clerk role so we don't bounce to /dashboard.
   await ensureVendorRole(userId, user);
@@ -82,6 +83,7 @@ export default async function VendorDashboardPage({
       <Header />
       <VendorDashboard
         vendor={vendor}
+        accessRole={access.role}
         firstName={firstName}
         classes={upcomingClasses}
         classTypes={classTypes}

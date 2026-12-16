@@ -4,6 +4,7 @@ import { getOrCreateVendorProfile } from "@/lib/onboarding-db";
 import { userHasClaimedListing } from "@/lib/claim-db";
 import { VENDOR_ROLE } from "@/lib/auth/roles";
 import { clerkClient } from "@clerk/nextjs/server";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 
 export default async function OnboardPage() {
   const { userId } = await auth();
@@ -11,6 +12,15 @@ export default async function OnboardPage() {
 
   const user = await currentUser();
   if (!user) redirect("/sign-in?intent=vendor");
+
+  // Invited partners must not get their own vendors row — send them to the shared dashboard.
+  const existingAccess = await resolveVendorAccess(userId);
+  if (existingAccess?.role === "member") {
+    if (existingAccess.vendor.is_published) {
+      redirect("/dashboard/vendor");
+    }
+    redirect("/sign-in?intent=vendor");
+  }
 
   // Ensure vendor role is set
   if (user.publicMetadata.role !== VENDOR_ROLE) {

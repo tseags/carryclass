@@ -5,8 +5,8 @@ import { Footer } from "@/components/Footer";
 import { AnimatedStatsGrid, type AnimatedStat } from "@/components/AnimatedStatsGrid";
 import { BenefitsShowcase } from "@/components/for-instructors/BenefitsShowcase";
 import { VENDOR_ROLE } from "@/lib/auth/roles";
-import { getVendorProfile } from "@/lib/onboarding-db";
 import { pageMetadata } from "@/lib/seo";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { CONTACT_EMAIL } from "@/lib/site-url";
 import { PLATFORM_SERVICE_FEE_PERCENT_LABEL } from "@/lib/booking-constants";
 
@@ -107,13 +107,20 @@ type PageProps = {
 export default async function ForInstructorsPage({ searchParams }: PageProps) {
   const user = await currentUser();
   const isInstructor = user?.publicMetadata?.role === VENDOR_ROLE;
-  const vendor = isInstructor && user ? await getVendorProfile(user.id) : null;
+  const access =
+    isInstructor && user ? await resolveVendorAccess(user.id) : null;
+  const vendor = access?.vendor ?? null;
   const hasCompletedOnboarding = Boolean(vendor?.is_published && vendor.slug);
-  const primaryCtaHref =
-    hasCompletedOnboarding && vendor
-      ? `/instructors/${vendor.slug}`
-      : "/instructors/claim";
-  const primaryCtaLabel = hasCompletedOnboarding ? "View Profile" : "Create Profile";
+  const primaryCtaHref = hasCompletedOnboarding
+    ? access?.role === "member"
+      ? "/dashboard/vendor"
+      : `/instructors/${vendor!.slug}`
+    : "/instructors/claim";
+  const primaryCtaLabel = hasCompletedOnboarding
+    ? access?.role === "member"
+      ? "Open Dashboard"
+      : "View Profile"
+    : "Create Profile";
   const benefitSlug = (await searchParams).benefit?.toLowerCase();
   const initialBenefitIndex = BENEFITS.findIndex((b) => b.icon === benefitSlug);
 
@@ -170,8 +177,8 @@ export default async function ForInstructorsPage({ searchParams }: PageProps) {
                   CarryClass
                 </h2>
                 <p className="for-instructors-section-sub">
-                  Online booking, a free instructor dashboard, and statewide visibility — built
-                  for CCW training, not a generic business listing.
+                  Online booking, a free instructor dashboard, automatic emails, and statewide
+                  visibility — built for CCW training, not a generic business listing.
                 </p>
               </div>
             </div>

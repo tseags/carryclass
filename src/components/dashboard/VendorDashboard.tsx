@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
@@ -79,6 +86,7 @@ import {
   resolveTemplateContent,
   type EmailPreviewContext,
 } from "@/lib/email-templates-defaults";
+import { DashboardTour } from "./DashboardTour";
 
 type TabId =
   | "overview"
@@ -212,6 +220,8 @@ const TIMING_LABELS: Record<string, string> = {
 
 interface Props {
   vendor: VendorProfile;
+  /** Owner can invite partners and manage Stripe; members get operational access. */
+  accessRole?: "owner" | "member";
   firstName: string;
   classes: DashboardClass[];
   classTypes: VendorClassType[];
@@ -229,6 +239,8 @@ interface Props {
 
 export function VendorDashboard(props: Props) {
   const { firstName, publicProfileUrl } = props;
+  const accessRole = props.accessRole ?? "owner";
+  const isOwner = accessRole === "owner";
   const { user } = useUser();
   const [tab, setTab] = useState<TabId>("overview");
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -372,6 +384,7 @@ export function VendorDashboard(props: Props) {
               <div key={item.id}>
                 <button
                   type="button"
+                  data-dashboard-tour={item.id}
                   onClick={() => setTab(item.id)}
                   aria-current={active ? "page" : undefined}
                   className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#C1440E] ${
@@ -436,7 +449,9 @@ export function VendorDashboard(props: Props) {
             )}
             <div className="min-w-0">
               <p className={`!m-0 truncate text-sm font-medium leading-tight ${DASH_INK}`}>{firstName}</p>
-              <p className={`!m-0 truncate text-xs leading-tight ${DASH_MUTED}`}>Instructor</p>
+              <p className={`!m-0 truncate text-xs leading-tight ${DASH_MUTED}`}>
+                {isOwner ? "Instructor" : "Team member"}
+              </p>
             </div>
           </div>
         </div>
@@ -446,7 +461,7 @@ export function VendorDashboard(props: Props) {
       <main className="min-w-0 flex-1 p-2 pb-20 sm:p-3 sm:pb-20 md:p-4">
         <div className="min-h-full rounded-2xl bg-white shadow-[0_1px_2px_rgba(31,27,22,0.04),0_10px_30px_-12px_rgba(31,27,22,0.10)] ring-1 ring-[#ECE7E0]">
         <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
-          {!bookingsEnabled && (
+          {!bookingsEnabled && isOwner && (
             <div className="mb-6">
               <ConnectStripeBanner error={props.stripeError} />
             </div>
@@ -542,14 +557,21 @@ export function VendorDashboard(props: Props) {
               onVendorChange={setVendor}
               focusPayouts={focusPayouts}
               onFocusHandled={handlePayoutsFocused}
+              canManageStripe={isOwner}
             />
           )}
           {tab === "settings" && (
-            <SettingsTab vendor={vendor} onVendorSaved={handleProfileSaved} />
+            <SettingsTab
+              vendor={vendor}
+              accessRole={accessRole}
+              onVendorSaved={handleProfileSaved}
+            />
           )}
         </div>
         </div>
       </main>
+
+      <DashboardTour vendorId={vendor.id} activeTab={tab} onTabChange={setTab} />
 
       <ReviewsDrawer open={reviewsOpen} onClose={() => setReviewsOpen(false)} reviews={props.reviews} />
       <ClassEditorDrawer
@@ -684,6 +706,7 @@ function PaymentsTab({
   onVendorChange,
   focusPayouts,
   onFocusHandled,
+  canManageStripe,
 }: {
   vendor: VendorProfile;
   payout: DashboardPayout;
@@ -692,6 +715,7 @@ function PaymentsTab({
   onVendorChange: (vendor: VendorProfile) => void;
   focusPayouts: boolean;
   onFocusHandled: () => void;
+  canManageStripe: boolean;
 }) {
   return (
     <PaymentsDashboard
@@ -707,7 +731,7 @@ function PaymentsTab({
           vendor={vendor}
           payout={payout}
           onVendorChange={onVendorChange}
-          showConnectionControls
+          showConnectionControls={canManageStripe}
           heading
         />
       }
@@ -1649,11 +1673,14 @@ function BookingNotificationsPanel({
 
 function SettingsTab({
   vendor,
+  accessRole,
   onVendorSaved,
 }: {
   vendor: VendorProfile;
+  accessRole: "owner" | "member";
   onVendorSaved: (vendor: VendorProfile) => void;
 }) {
+  const isOwner = accessRole === "owner";
   return (
     <div className="space-y-6">
       <h1 className={DASH_PAGE_TITLE}>Settings</h1>
@@ -1669,18 +1696,209 @@ function SettingsTab({
               <dt className={DASH_MUTED}>Email</dt>
               <dd className={`!m-0 text-right font-medium ${DASH_INK}`}>{vendor.email ?? "—"}</dd>
             </div>
-            <div className="flex justify-between gap-4 py-2.5 last:pb-0">
+            <div className="flex justify-between gap-4 py-2.5">
               <dt className={DASH_MUTED}>Phone</dt>
               <dd className={`!m-0 text-right font-medium ${DASH_INK}`}>{vendor.phone ?? "—"}</dd>
             </div>
+            <div className="flex justify-between gap-4 py-2.5 last:pb-0">
+              <dt className={DASH_MUTED}>Your access</dt>
+              <dd className={`!m-0 text-right font-medium ${DASH_INK}`}>
+                {isOwner ? "Owner" : "Team member"}
+              </dd>
+            </div>
           </dl>
-          <Link href="/onboard/step/1" className={`mt-5 ${DASH_BTN_SECONDARY} !px-3 !py-1.5`}>
-            Edit account details
-          </Link>
+          {isOwner && (
+            <Link href="/onboard/step/1" className={`mt-5 ${DASH_BTN_SECONDARY} !px-3 !py-1.5`}>
+              Edit account details
+            </Link>
+          )}
         </div>
       </section>
 
+      <TeamPanel accessRole={accessRole} />
+
       <BookingNotificationsPanel vendor={vendor} onSaved={onVendorSaved} heading={false} />
     </div>
+  );
+}
+
+type TeamMemberRow = {
+  id: string;
+  email: string;
+  status: "pending" | "active" | "revoked";
+  invitedAt: string;
+  acceptedAt: string | null;
+  expiresAt: string;
+  isExpired: boolean;
+};
+
+function TeamPanel({ accessRole }: { accessRole: "owner" | "member" }) {
+  const isOwner = accessRole === "owner";
+  const [members, setMembers] = useState<TeamMemberRow[]>([]);
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/dashboard/team");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Could not load team.");
+        return;
+      }
+      setMembers(Array.isArray(data.members) ? data.members : []);
+    } catch {
+      setError("Could not load team.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function invite(e: FormEvent) {
+    e.preventDefault();
+    if (!isOwner) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/dashboard/team", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Could not send invite.");
+        return;
+      }
+      setEmail("");
+      setMessage(
+        data.emailSent
+          ? `Invite sent to ${data.member?.email ?? "partner"}.`
+          : `Invite created for ${data.member?.email ?? "partner"}, but the email could not be sent. Check RESEND_API_KEY.`
+      );
+      await load();
+    } catch {
+      setError("Could not send invite.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke(memberId: string) {
+    if (!isOwner) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm("Remove this person from the dashboard?")
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/dashboard/team/${encodeURIComponent(memberId)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Could not remove partner.");
+        return;
+      }
+      setMessage("Partner removed.");
+      await load();
+    } catch {
+      setError("Could not remove partner.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className={`mb-3 ${DASH_SECTION_TITLE}`}>Team</h2>
+      <div className={`${DASH_CARD} space-y-4 p-5 sm:p-6`}>
+        <p className={`!m-0 text-sm ${DASH_MUTED}`}>
+          Invite business partners so they can access this dashboard. Unlimited seats —
+          no extra charge.
+          {!isOwner && " Only the listing owner can add or remove people."}
+        </p>
+
+        {isOwner && (
+          <form onSubmit={invite} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="partner@business.com"
+              className={`${DASH_INPUT} sm:min-w-[240px] sm:flex-1`}
+              disabled={busy}
+            />
+            <button
+              type="submit"
+              disabled={busy || !email.trim()}
+              className={`${DASH_BTN_PRIMARY} !px-3 !py-1.5 disabled:opacity-60`}
+            >
+              {busy ? "Sending…" : "Send invite"}
+            </button>
+          </form>
+        )}
+
+        {error && (
+          <p className="!m-0 rounded-lg bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">{error}</p>
+        )}
+        {message && (
+          <p className="!m-0 rounded-lg bg-[#F0FDF4] px-3 py-2 text-sm text-[#166534]">{message}</p>
+        )}
+
+        {loading ? (
+          <p className={`!m-0 text-sm ${DASH_MUTED}`}>Loading…</p>
+        ) : members.length === 0 ? (
+          <p className={`!m-0 text-sm ${DASH_MUTED}`}>No partners yet.</p>
+        ) : (
+          <ul className={`!m-0 divide-y ${DASH_DIVIDE}`}>
+            {members.map((m) => {
+              const statusLabel =
+                m.status === "active"
+                  ? "Active"
+                  : m.isExpired
+                    ? "Expired"
+                    : "Pending";
+              return (
+                <li
+                  key={m.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <div className={`text-sm font-medium ${DASH_INK}`}>{m.email}</div>
+                    <div className={`mt-0.5 text-xs ${DASH_MUTED}`}>{statusLabel}</div>
+                  </div>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => void revoke(m.id)}
+                      disabled={busy}
+                      className={`${DASH_BTN_DANGER} !px-3 !py-1.5 disabled:opacity-60`}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

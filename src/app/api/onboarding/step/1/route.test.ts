@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const authMock = vi.fn();
-const getVendorProfileMock = vi.fn();
+const resolveVendorAccessMock = vi.fn();
 const updateVendorProfileMock = vi.fn();
 const advanceOnboardingStepMock = vi.fn();
 const revalidatePathMock = vi.fn();
@@ -16,9 +16,12 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/onboarding-db", () => ({
-  getVendorProfile: getVendorProfileMock,
   updateVendorProfile: updateVendorProfileMock,
   advanceOnboardingStep: advanceOnboardingStepMock,
+}));
+
+vi.mock("@/lib/vendor-members", () => ({
+  resolveVendorAccess: resolveVendorAccessMock,
 }));
 
 function post(body: unknown) {
@@ -33,10 +36,13 @@ describe("onboarding step 1 what to bring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMock.mockResolvedValue({ userId: "user_1" });
-    getVendorProfileMock.mockResolvedValue({
-      id: "v1",
-      slug: "acme-training",
-      canonical_name: "Acme",
+    resolveVendorAccessMock.mockResolvedValue({
+      role: "owner",
+      vendor: {
+        id: "v1",
+        slug: "acme-training",
+        canonical_name: "Acme",
+      },
     });
   });
 

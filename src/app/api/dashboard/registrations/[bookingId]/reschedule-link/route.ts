@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { getVendorProfile } from "@/lib/onboarding-db";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { createRescheduleLink } from "@/lib/reschedule-booking";
 import { sendRescheduleInviteEmail } from "@/lib/reschedule-emails";
 
@@ -14,7 +14,8 @@ export async function POST(_req: Request, context: RouteContext) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor?.slug?.trim()) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }

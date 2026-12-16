@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
-import { getVendorProfile, updateVendorProfile, advanceOnboardingStep } from "@/lib/onboarding-db";
+import { updateVendorProfile, advanceOnboardingStep } from "@/lib/onboarding-db";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { normalizeCountiesServed } from "@/data/counties";
 import { normalizeCountyContacts } from "@/lib/county-contacts";
 import { parseWebsiteInput } from "@/lib/vendor-website-url";
@@ -15,7 +16,8 @@ export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
 
   const body = await req.json();

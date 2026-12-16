@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import {
-  getVendorProfile,
   updateCalendarClass,
   cancelCalendarClass,
   normalizeDayIndex,
   normalizeGunPricing,
   type GunPricing,
+  type VendorProfile,
 } from "@/lib/onboarding-db";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { syncLiveScheduleForPublishedVendor } from "@/lib/publish-vendor-live";
 
 export const runtime = "nodejs";
 
-async function syncScheduleAfterMutation(vendor: Awaited<ReturnType<typeof getVendorProfile>>) {
+async function syncScheduleAfterMutation(vendor: VendorProfile | null) {
   if (!vendor) return;
   try {
     await syncLiveScheduleForPublishedVendor(vendor);
@@ -33,7 +34,8 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
@@ -96,7 +98,8 @@ export async function DELETE(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }

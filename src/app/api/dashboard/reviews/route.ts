@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { getVendorProfile } from "@/lib/onboarding-db";
+import { resolveVendorAccess } from "@/lib/vendor-members";
 import { getDashboardReviews } from "@/lib/dashboard-db";
 
 export const runtime = "nodejs";
@@ -11,7 +11,8 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const vendor = await getVendorProfile(userId);
+  const access = await resolveVendorAccess(userId);
+  const vendor = access?.vendor ?? null;
   if (!vendor) {
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
