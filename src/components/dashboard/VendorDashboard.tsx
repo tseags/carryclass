@@ -91,7 +91,7 @@ type TabId =
 
 const NAV_ITEMS: { id: TabId; label: string; icon: (active: boolean) => React.ReactNode }[] = [
   { id: "overview", label: "Overview", icon: (a) => <NavIcon active={a} path="M3 12l9-9 9 9M5 10v10h14V10" /> },
-  { id: "listing", label: "My Listing", icon: (a) => <NavIcon active={a} path="M4 6h16M4 12h16M4 18h7" /> },
+  { id: "listing", label: "My Profile", icon: (a) => <NavIcon active={a} path="M4 6h16M4 12h16M4 18h7" /> },
   { id: "classes", label: "Classes & Schedule", icon: (a) => <NavIcon active={a} path="M8 7V3m8 4V3M3 11h18M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" /> },
   { id: "registrations", label: "Registrations", icon: (a) => <NavIcon active={a} path="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4z" /> },
   { id: "emails", label: "Emails", icon: (a) => <NavIcon active={a} path="M3 8l9 6 9-6M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z" /> },
@@ -1403,7 +1403,7 @@ function PaymentsPanel({
   );
 }
 
-// ── My Listing ───────────────────────────────────────────────────────────────
+// ── My Profile ───────────────────────────────────────────────────────────────
 
 function ListingTab({
   vendor,
@@ -1429,9 +1429,9 @@ function ListingTab({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className={DASH_PAGE_TITLE}>My Listing</h1>
+        <h1 className={DASH_PAGE_TITLE}>My Profile</h1>
         <p className={`!mb-0 !mt-1.5 text-sm ${DASH_MUTED}`}>
-          Edit everything students see on your public listing.
+          Edit everything students see on your public profile.
         </p>
       </div>
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { sendAdminInstructorFunnelEmail } from "@/lib/admin-instructor-funnel-email";
+import { sendInstructorWelcomeEmail } from "@/lib/instructor-welcome-email";
 import {
   getCalendarClasses,
   getClassTypes,
@@ -29,11 +30,13 @@ export async function POST(req: NextRequest) {
 
     const firstPublish = !vendor.is_published;
 
+    let classTypesForWelcome: Awaited<ReturnType<typeof getClassTypes>> = [];
     try {
       const [classTypes, calendarClasses] = await Promise.all([
         getClassTypes(vendor.id),
         getCalendarClasses(vendor.id),
       ]);
+      classTypesForWelcome = classTypes;
       const syncResult = await syncPublishedVendorToLive({
         profile: vendor,
         classTypes,
@@ -59,9 +62,10 @@ export async function POST(req: NextRequest) {
     revalidatePublishedVendorPaths(vendor.slug);
 
     if (firstPublish) {
+      const listingName = vendor.name || vendor.canonical_name || vendor.slug;
       void sendAdminInstructorFunnelEmail({
         event: "published",
-        listingName: vendor.name || vendor.canonical_name || vendor.slug,
+        listingName,
         listingSlug: vendor.slug,
         instructorEmail: vendor.email,
         instructorPhone: vendor.phone,
@@ -70,6 +74,23 @@ export async function POST(req: NextRequest) {
       }).catch((err) => {
         console.error("[onboarding/step/6] admin notify failed", err);
       });
+
+      if (vendor.email?.trim()) {
+        const hasScheduleLaterClasses = classTypesForWelcome
+          .filter((t) => t.is_active)
+          .some((t) => t.scheduling_mode === "instructor_contacts");
+        void sendInstructorWelcomeEmail({
+          vendorId: vendor.id,
+          instructorName: vendor.name,
+          instructorEmail: vendor.email,
+          listingSlug: vendor.slug,
+          listingName,
+          stripeAccountId: vendor.stripe_account_id,
+          hasScheduleLaterClasses,
+        }).catch((err) => {
+          console.error("[onboarding/step/6] instructor welcome failed", err);
+        });
+      }
     }
   }
 
