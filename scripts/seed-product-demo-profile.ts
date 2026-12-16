@@ -29,13 +29,12 @@ const STATE = "CA";
 const ADDRESS = "4520 Mission Gorge Place, San Diego, CA 92120";
 const WEBSITE = "https://getcarryclass.com";
 
+/** Homepage hero images (CarryClass-owned), not stock Unsplash. */
 const PHOTO_URL =
-  "https://images.unsplash.com/photo-1595590424283-b8f17842773f?w=800&h=800&fit=crop";
+  "https://www.getcarryclass.com/images/homepage-hero-tactical-class.png";
 const GALLERY_URLS = [
-  "https://images.unsplash.com/photo-1595590424283-b8f17842773f?w=1200&h=800&fit=crop",
-  "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=1200&h=800&fit=crop",
-  "https://images.unsplash.com/photo-1544532396-cd7b2dc7f390?w=1200&h=800&fit=crop",
-  "https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=1200&h=800&fit=crop",
+  "https://www.getcarryclass.com/images/homepage-hero-tactical-class.png",
+  "https://www.getcarryclass.com/images/concealed-carry-fundamentals-hero.png",
 ];
 
 const BIO = `This is a fully built CarryClass product demo — not a real training business.
