@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { CALIFORNIA_COUNTIES } from "@/data/counties";
 import { VENDOR_DATA_CACHE_TAG } from "@/lib/vendors-db";
+import { clearVanityRedirectCache } from "@/lib/vanity-redirect";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  clearVanityRedirectCache();
   revalidateTag(VENDOR_DATA_CACHE_TAG, "max");
   for (const county of CALIFORNIA_COUNTIES) {
     revalidateTag(`${VENDOR_DATA_CACHE_TAG}:county:${county}`, "max");

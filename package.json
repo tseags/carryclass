@@ -17,6 +17,7 @@
     "db:studio": "prisma studio",
     "import:ccw-timelines": "tsx scripts/import-ccw-timelines.ts",
     "seed:ccw-timelines": "tsx scripts/seed-ccw-timelines.ts",
+    "seed:product-demo": "tsx scripts/seed-product-demo-profile.ts",
     "worktree:audit": "bash scripts/worktree-audit.sh",
     "check:vendor-db-env": "tsx scripts/check-vendor-db-env.ts",
     "check:instructor-funnel": "tsx scripts/check-instructor-funnel.ts",

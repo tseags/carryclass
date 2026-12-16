@@ -31,13 +31,29 @@ describe("filterVendorsByAudience", () => {
     slug: "internal-alpine-def",
     hiddenFromDirectory: true,
   });
+  const productDemo = makeVendor({
+    id: "3",
+    name: "CarryClass Product Demo",
+    slug: "carryclass-product-demo-san-diego-abcdef0123",
+  });
 
   it("excludes hidden rows for public audience", () => {
     expect(filterVendorsByAudience([visible, hidden], "public")).toEqual([visible]);
   });
 
+  it("excludes product demo from public browse lists", () => {
+    expect(filterVendorsByAudience([visible, productDemo], "public")).toEqual([visible]);
+  });
+
   it("includes hidden rows for claim audience", () => {
     expect(filterVendorsByAudience([visible, hidden], "claim")).toEqual([visible, hidden]);
+  });
+
+  it("includes product demo for claim audience", () => {
+    expect(filterVendorsByAudience([visible, productDemo], "claim")).toEqual([
+      visible,
+      productDemo,
+    ]);
   });
 
   it("defaults to public audience", () => {
@@ -52,6 +68,11 @@ describe("isVendorVisibleToAudience", () => {
     slug: "internal-alpine-def",
     hiddenFromDirectory: true,
   });
+  const productDemo = makeVendor({
+    id: "3",
+    name: "CarryClass Product Demo",
+    slug: "carryclass-product-demo-san-diego-abcdef0123",
+  });
 
   it("hides directory-hidden vendors from public slug lookup", () => {
     expect(isVendorVisibleToAudience(hidden, "public")).toBe(false);
@@ -59,5 +80,9 @@ describe("isVendorVisibleToAudience", () => {
 
   it("allows claim flows to resolve hidden vendors", () => {
     expect(isVendorVisibleToAudience(hidden, "claim")).toBe(true);
+  });
+
+  it("allows product demo slug lookup for public (direct-link only)", () => {
+    expect(isVendorVisibleToAudience(productDemo, "public")).toBe(true);
   });
 });
