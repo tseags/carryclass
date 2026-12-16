@@ -1107,9 +1107,9 @@ function timingSummary(
 function EmailCardStat({ label, value, note }: { label: string; value: number | string; note?: string }) {
   return (
     <div className="flex flex-col">
-      <span className={`text-sm font-semibold tabular-nums ${DASH_INK}`}>{value}</span>
-      <span className={`text-[11px] font-medium uppercase tracking-wider ${DASH_MUTED}`}>{label}</span>
-      {note && <span className={`text-[11px] ${DASH_MUTED}`}>{note}</span>}
+      <span className={`text-lg font-semibold tabular-nums leading-none ${DASH_INK}`}>{value}</span>
+      <span className={`mt-1 text-xs font-medium uppercase tracking-wider ${DASH_MUTED}`}>{label}</span>
+      {note && <span className={`mt-0.5 text-xs ${DASH_MUTED}`}>{note}</span>}
     </div>
   );
 }
@@ -1234,7 +1234,7 @@ function EmailTemplatesPanel({
                 <p className={`!mb-0 !mt-1 text-xs ${DASH_MUTED}`}>{timingLabel}</p>
 
                 {metrics && (
-                  <div className="mt-3 flex flex-wrap items-start gap-x-6 gap-y-2">
+                  <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-3">
                     <EmailCardStat label="Sent" value={typeMetrics?.sent ?? 0} />
                     <EmailCardStat label="Scheduled" value={scheduled} />
                     <EmailCardStat
