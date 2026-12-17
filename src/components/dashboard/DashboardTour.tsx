@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type CSSProperties,
 } from "react";
@@ -111,7 +112,97 @@ type BubblePos = {
   top: number;
   left: number;
   placement: "right" | "bottom" | "center";
+  arrowOffset: number;
 };
+
+type RectLike = {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  width: number;
+  height: number;
+};
+
+const BUBBLE_WIDTH = 320;
+const BUBBLE_DEFAULT_HEIGHT = 220;
+const BUBBLE_GAP = 14;
+const VIEWPORT_PAD = 16;
+const HEADER_GAP = 12;
+const DEFAULT_ARROW_OFFSET = 46;
+const ARROW_EDGE_INSET = 26;
+
+export function computeTourBubblePos(
+  targetRect: RectLike | null,
+  viewport: { width: number; height: number },
+  headerBottom: number,
+  bubbleHeight = BUBBLE_DEFAULT_HEIGHT
+): BubblePos {
+  const safeHeaderBottom = Math.max(0, Math.ceil(headerBottom));
+  const minTop = Math.max(VIEWPORT_PAD, safeHeaderBottom + HEADER_GAP);
+  const maxTop = Math.max(minTop, viewport.height - bubbleHeight - VIEWPORT_PAD);
+
+  if (!targetRect) {
+    return {
+      top: Math.min(Math.max(minTop, viewport.height * 0.28), maxTop),
+      left: Math.max(VIEWPORT_PAD, (viewport.width - BUBBLE_WIDTH) / 2),
+      placement: "center",
+      arrowOffset: DEFAULT_ARROW_OFFSET,
+    };
+  }
+
+  const preferRight =
+    targetRect.right + BUBBLE_GAP + BUBBLE_WIDTH + VIEWPORT_PAD < viewport.width;
+
+  if (preferRight) {
+    const targetCenterY = targetRect.top + targetRect.height / 2;
+    const top = Math.min(
+      Math.max(minTop, targetCenterY - DEFAULT_ARROW_OFFSET),
+      maxTop
+    );
+    const maxArrowOffset = Math.max(ARROW_EDGE_INSET, bubbleHeight - ARROW_EDGE_INSET);
+    const arrowOffset = Math.min(
+      Math.max(ARROW_EDGE_INSET, targetCenterY - top),
+      maxArrowOffset
+    );
+    return {
+      top,
+      left: targetRect.right + BUBBLE_GAP,
+      placement: "right",
+      arrowOffset,
+    };
+  }
+
+  const top = Math.min(Math.max(minTop, targetRect.bottom + BUBBLE_GAP), maxTop);
+  const left = Math.max(
+    VIEWPORT_PAD,
+    Math.min(targetRect.left, viewport.width - BUBBLE_WIDTH - VIEWPORT_PAD)
+  );
+  const actualWidth = Math.min(BUBBLE_WIDTH, viewport.width - VIEWPORT_PAD * 2);
+  const targetCenterX = targetRect.left + targetRect.width / 2;
+  const maxArrowOffset = Math.max(ARROW_EDGE_INSET, actualWidth - ARROW_EDGE_INSET);
+  const arrowOffset = Math.min(
+    Math.max(ARROW_EDGE_INSET, targetCenterX - left),
+    maxArrowOffset
+  );
+
+  return {
+    top,
+    left,
+    placement: "bottom",
+    arrowOffset,
+  };
+}
+
+function measureHeaderBottom(): number {
+  const headerEl = document.querySelector<HTMLElement>(
+    ".header-wrapper, [role='banner']"
+  );
+  if (!headerEl) return 0;
+  const rect = headerEl.getBoundingClientRect();
+  if (rect.height <= 0 || rect.top > 4 || rect.bottom <= 0) return 0;
+  return rect.bottom;
+}
 
 type Props = {
   vendorId: string;
@@ -125,6 +216,7 @@ export function DashboardTour({ vendorId, activeTab, onTabChange }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlight, setSpotlight] = useState<SpotlightRect | null>(null);
   const [bubble, setBubble] = useState<BubblePos | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -167,15 +259,16 @@ export function DashboardTour({ vendorId, activeTab, onTabChange }: Props) {
       `[data-dashboard-tour="${step.target}"]`
     );
     const pad = 6;
+    const headerBottom = measureHeaderBottom();
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const measuredHeight = bubbleRef.current?.getBoundingClientRect().height;
+    const bubbleHeight =
+      measuredHeight && measuredHeight > 0 ? measuredHeight : BUBBLE_DEFAULT_HEIGHT;
 
     if (!el || el.offsetParent === null) {
       // Target hidden (e.g. mobile sidebar) — center the bubble.
       setSpotlight(null);
-      setBubble({
-        top: Math.max(96, window.innerHeight * 0.28),
-        left: Math.max(16, (window.innerWidth - 320) / 2),
-        placement: "center",
-      });
+      setBubble(computeTourBubblePos(null, viewport, headerBottom, bubbleHeight));
       return;
     }
 
@@ -187,26 +280,7 @@ export function DashboardTour({ vendorId, activeTab, onTabChange }: Props) {
       height: rect.height + pad * 2,
     });
 
-    const bubbleWidth = 320;
-    const gap = 14;
-    const preferRight = rect.right + gap + bubbleWidth + 16 < window.innerWidth;
-
-    if (preferRight) {
-      setBubble({
-        top: Math.min(
-          Math.max(16, rect.top + rect.height / 2 - 70),
-          window.innerHeight - 220
-        ),
-        left: rect.right + gap,
-        placement: "right",
-      });
-    } else {
-      setBubble({
-        top: Math.min(rect.bottom + gap, window.innerHeight - 220),
-        left: Math.max(16, Math.min(rect.left, window.innerWidth - bubbleWidth - 16)),
-        placement: "bottom",
-      });
-    }
+    setBubble(computeTourBubblePos(rect, viewport, headerBottom, bubbleHeight));
   }, [open, step]);
 
   useLayoutEffect(() => {
@@ -277,18 +351,21 @@ export function DashboardTour({ vendorId, activeTab, onTabChange }: Props) {
 
       {/* Bubble */}
       <div
+        ref={bubbleRef}
         className="absolute z-10 animate-[dashTourIn_180ms_ease-out] rounded-2xl border border-[#ECE7E0] bg-white p-4 shadow-[0_12px_40px_-12px_rgba(31,27,22,0.35)]"
         style={bubbleStyle}
       >
         {bubble.placement === "right" && (
           <span
-            className="absolute left-0 top-10 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-l border-[#ECE7E0] bg-white"
+            className="absolute left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-b border-l border-[#ECE7E0] bg-white"
+            style={{ top: bubble.arrowOffset }}
             aria-hidden
           />
         )}
         {bubble.placement === "bottom" && (
           <span
-            className="absolute left-8 top-0 h-3 w-3 -translate-y-1/2 rotate-45 border-l border-t border-[#ECE7E0] bg-white"
+            className="absolute top-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 border-l border-t border-[#ECE7E0] bg-white"
+            style={{ left: bubble.arrowOffset }}
             aria-hidden
           />
         )}
