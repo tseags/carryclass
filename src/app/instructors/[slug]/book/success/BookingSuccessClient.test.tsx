@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookingConfirmation } from "@/lib/booking-confirmation";
+import { POSSIBLE_RANGE_FEE_NOTICE } from "@/lib/instructor-catalog";
 import { BookingSuccessClient } from "./BookingSuccessClient";
 
 const buildBookingReceiptPdf = vi.fn(async () => new Uint8Array([0x25, 0x50, 0x44, 0x46]));
@@ -71,5 +72,23 @@ describe("BookingSuccessClient receipt", () => {
     await waitFor(() => expect(buildBookingReceiptPdf).toHaveBeenCalledTimes(1));
     expect(print).not.toHaveBeenCalled();
     expect(URL.createObjectURL).toHaveBeenCalled();
+  });
+
+  it("shows the possible range fee notice when no range fee was included at checkout", () => {
+    render(<BookingSuccessClient sessionId="cs_test" initial={confirmation()} />);
+    expect(screen.getByText(POSSIBLE_RANGE_FEE_NOTICE)).toBeTruthy();
+  });
+
+  it("hides the possible range fee notice when a range fee was paid at checkout", () => {
+    render(
+      <BookingSuccessClient
+        sessionId="cs_test"
+        initial={{
+          ...confirmation(),
+          passThroughFees: [{ id: "fee-1", name: "Range fee", amountCents: 2500 }],
+        }}
+      />
+    );
+    expect(screen.queryByText(POSSIBLE_RANGE_FEE_NOTICE)).toBeNull();
   });
 });

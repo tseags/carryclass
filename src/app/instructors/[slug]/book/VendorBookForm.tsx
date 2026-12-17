@@ -5,9 +5,11 @@ import Link from "next/link";
 import { PLATFORM_SERVICE_FEE_PERCENT_LABEL } from "@/lib/booking-constants";
 import {
   PLATFORM_FEE_LINE_LABEL,
+  POSSIBLE_RANGE_FEE_NOTICE,
   applicableFeeSnapshots,
   buildCheckoutAmounts,
   formatCents,
+  hasRangeFeeInFees,
   type FeeRule,
   type SchedulingMode,
 } from "@/lib/instructor-catalog";
@@ -383,6 +385,12 @@ export function VendorBookForm({
   const feeNotes = new Map(checkoutFees.map((fee) => [fee.id, fee.note]));
   /** Cart has a committed session or a schedule-later class. */
   const cartReady = cartIds.length > 0 || Boolean(scheduleLaterKey);
+  const activeFeesForNotice = cartReady
+    ? amounts.passThrough
+    : selectedClassFilter && selectedClassFilter !== "__all__"
+      ? applicableFeeSnapshots(checkoutFees, selectedClassFilter)
+      : checkoutFees;
+  const showRangeFeeNotice = !hasRangeFeeInFees(activeFeesForNotice);
 
   function selectClassType(key: string) {
     const mode = schedulingByKey.get(key) ?? "fixed_slot";
@@ -1191,6 +1199,23 @@ export function VendorBookForm({
               <span className="tabular-nums">{formatCents(amounts.totalCents)}</span>
             </li>
           </ul>
+          {showRangeFeeNotice && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-[rgba(17,24,39,0.12)] bg-[#fefcf9] px-3 py-2 text-xs leading-relaxed text-[#5e5d59]">
+              <svg
+                width={14}
+                height={14}
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden
+                className="mt-0.5 shrink-0 text-[#c96442]"
+              >
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M10 9v4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <circle cx="10" cy="6.4" r="0.9" fill="currentColor" />
+              </svg>
+              <p className="!mb-0">{POSSIBLE_RANGE_FEE_NOTICE}</p>
+            </div>
+          )}
           <div className="mt-3">
             <button
               type="button"

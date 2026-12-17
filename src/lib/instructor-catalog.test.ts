@@ -5,6 +5,7 @@ import {
   buildCheckoutAmounts,
   buildCheckoutLines,
   cardsFromClassRows,
+  hasRangeFeeInFees,
   isCanonicalClassType,
   isCustomClassKey,
   newCustomClassKey,
@@ -95,6 +96,19 @@ describe("checkout fee stack", () => {
       PLATFORM_FEE_LINE_LABEL,
     ]);
     expect(applicableFeeSnapshots(rules, "renewal").map((fee) => fee.name)).toEqual(["Ammo"]);
+  });
+
+  it("detects when an active range fee is included at checkout", () => {
+    expect(hasRangeFeeInFees([])).toBe(false);
+    expect(hasRangeFeeInFees([{ name: "Ammo", amountCents: 2000 }])).toBe(false);
+    expect(hasRangeFeeInFees([{ name: "Orange County permit fee", amountCents: 2000 }])).toBe(false);
+    expect(hasRangeFeeInFees([{ name: "Range fee", active: false, amountCents: 2500 }])).toBe(
+      false
+    );
+    expect(hasRangeFeeInFees([{ name: "Range fee", amountCents: 0 }])).toBe(false);
+    expect(hasRangeFeeInFees([{ name: "Range fee", amountCents: 2500 }])).toBe(true);
+    expect(hasRangeFeeInFees([{ name: "Shooting Range & Targets", amountCents: 3000 }])).toBe(true);
+    expect(hasRangeFeeInFees([{ name: "RangeFee", amountCents: 1500 }])).toBe(true);
   });
 });
 

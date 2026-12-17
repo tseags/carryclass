@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { BookingConfirmation } from "@/lib/booking-confirmation";
-import { PLATFORM_FEE_LINE_LABEL, formatCents } from "@/lib/instructor-catalog";
+import {
+  PLATFORM_FEE_LINE_LABEL,
+  POSSIBLE_RANGE_FEE_NOTICE,
+  formatCents,
+  hasRangeFeeInFees,
+} from "@/lib/instructor-catalog";
 
 type Props = { sessionId: string; initial: BookingConfirmation };
 
@@ -295,6 +300,11 @@ function PaymentSummary({ data }: { data: BookingConfirmation }) {
         </li>
       </ul>
       {paidOn && <p className="!mb-0 mt-3 text-xs text-zinc-500">Charged on {paidOn}</p>}
+      {data.state !== "unpaid" && !hasRangeFeeInFees(data.passThroughFees) && (
+        <p className="!mb-0 mt-3 rounded-lg border border-[rgba(17,24,39,0.12)] bg-[#fefcf9] px-3 py-2 text-xs leading-relaxed text-[#5e5d59]">
+          {POSSIBLE_RANGE_FEE_NOTICE}
+        </p>
+      )}
     </section>
   );
 }

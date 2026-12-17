@@ -22,6 +22,22 @@ export const CHECKOUT_FEES_HELPER =
 
 export const PLATFORM_FEE_LINE_LABEL = "CarryClass transaction fee (6%, non-refundable)";
 
+export const POSSIBLE_RANGE_FEE_NOTICE =
+  "Bring cash or card for a possible range fee. Fees vary by range.";
+
+const RANGE_FEE_NAME_RE = /(?:\brange\b|range\s*fee)/i;
+
+/** True when any active fee line already covers a range fee at checkout. */
+export function hasRangeFeeInFees(
+  fees: ReadonlyArray<{ name: string; active?: boolean; amountCents?: number }>
+): boolean {
+  return fees.some((fee) => {
+    if (fee.active === false) return false;
+    if (fee.amountCents !== undefined && fee.amountCents <= 0) return false;
+    return RANGE_FEE_NAME_RE.test(fee.name);
+  });
+}
+
 export const OTHER_CLASSES_HEADING = "Other classes";
 export const OTHER_CLASSES_NOTE = "Other training this instructor offers.";
 
