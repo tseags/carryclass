@@ -23,8 +23,7 @@ export const CHECKOUT_FEES_HELPER =
 export const PLATFORM_FEE_LINE_LABEL = "CarryClass transaction fee (6%, non-refundable)";
 
 export const OTHER_CLASSES_HEADING = "Other classes";
-export const OTHER_CLASSES_NOTE =
-  "Other training this instructor offers. These are not CCW classes.";
+export const OTHER_CLASSES_NOTE = "Other training this instructor offers.";
 
 export const CCW_PUBLIC_COPY: Record<CanonicalClassType, { title: string; subtitle: string }> = {
   initial: {
