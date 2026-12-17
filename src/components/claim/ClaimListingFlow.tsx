@@ -203,7 +203,7 @@ export function ClaimListingFlow() {
                     .filter(Boolean)
                     .join(", ")})`
                 : null}
-              . We&apos;ll send a one-time code to the email already on this listing.
+              . We&apos;ll send a one-time code to the email already on this profile.
             </>
           ),
         }
