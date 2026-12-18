@@ -23,7 +23,7 @@ export const CHECKOUT_FEES_HELPER =
 export const PLATFORM_FEE_LINE_LABEL = "CarryClass transaction fee (6%, non-refundable)";
 
 export const POSSIBLE_RANGE_FEE_NOTICE =
-  "Bring cash or card for a possible range fee. Fees vary by range.";
+  "Bring cash or card for a possible range fee (some ranges are cash-only). Fees vary by range.";
 
 const RANGE_FEE_NAME_RE = /(?:\brange\b|range\s*fee)/i;
 
