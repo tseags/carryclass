@@ -96,7 +96,9 @@ export function PopularVendorCard({
 
         <p className="popular-vendors-redesign__description">{cardDescription}</p>
 
-        <div className="popular-vendors-redesign__prices">
+        <div
+          className={`popular-vendors-redesign__prices${vendor.acceptsBookings ? " popular-vendors-redesign__prices--bookable" : ""}`}
+        >
           {vendor.priceInitial == null && vendor.priceRenewal == null ? (
             <div className="popular-vendors-redesign__prices-contact">
               <div className="popular-vendors-redesign__prices-ghost" aria-hidden="true">
@@ -112,7 +114,7 @@ export function PopularVendorCard({
               <p className="popular-vendors-redesign__contact-pricing">Contact for pricing</p>
             </div>
           ) : (
-            <>
+            <div className="popular-vendors-redesign__price-pair">
               <div>
                 <div className="popular-vendors-redesign__price">
                   {vendor.priceInitial != null ? `$${vendor.priceInitial}` : "Contact"}
@@ -125,8 +127,13 @@ export function PopularVendorCard({
                 </div>
                 <div className="popular-vendors-redesign__price-label">8-hr renewal</div>
               </div>
-            </>
+            </div>
           )}
+          {vendor.acceptsBookings ? (
+            <span className="popular-vendors-redesign__book-online">
+              Book online
+            </span>
+          ) : null}
         </div>
     </Link>
   );

@@ -1015,13 +1015,51 @@ button.onboard-publish-btn.btn-primary:focus-visible:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 22px;
+  gap: 12px 22px;
   padding-top: 16px;
   border-top: 1px solid rgba(17, 24, 39, 0.08);
   margin-top: auto;
   /* Match one price column (clamp + label) so contact-only cards keep CTA / rule alignment */
   min-height: calc(clamp(20px, 1.5vw, 27px) + 4px + 13px * 1.45);
   box-sizing: border-box;
+}
+.popular-vendors-redesign__prices--bookable {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 10px;
+}
+.popular-vendors-redesign__price-pair {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.vendors-results-grid .popular-vendors-redesign__prices--bookable .popular-vendors-redesign__price-pair {
+  gap: 14px;
+}
+.popular-vendors-redesign__book-online {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  padding: 7px 12px;
+  border: 1.5px solid #c96442;
+  border-radius: 8px;
+  color: #c96442;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.popular-vendors-redesign__card:hover .popular-vendors-redesign__book-online,
+.popular-vendors-redesign__card:focus-visible .popular-vendors-redesign__book-online {
+  background-color: #c96442;
+  color: #ffffff;
 }
 .popular-vendors-redesign__contact-pricing {
   margin: 0;
@@ -1035,6 +1073,10 @@ button.onboard-publish-btn.btn-primary:focus-visible:not(:disabled) {
   grid-template-areas: "overlap";
   width: 100%;
   align-items: center;
+}
+.popular-vendors-redesign__prices--bookable .popular-vendors-redesign__prices-contact {
+  width: auto;
+  flex: 1 1 auto;
 }
 .popular-vendors-redesign__prices-ghost {
   grid-area: overlap;
@@ -1050,7 +1092,8 @@ button.onboard-publish-btn.btn-primary:focus-visible:not(:disabled) {
   z-index: 1;
   align-self: center;
 }
-.popular-vendors-redesign__prices > div {
+.popular-vendors-redesign__prices > div,
+.popular-vendors-redesign__price-pair > div {
   text-align: left;
 }
 .popular-vendors-redesign__price {
@@ -1060,9 +1103,10 @@ button.onboard-publish-btn.btn-primary:focus-visible:not(:disabled) {
   line-height: 1;
 }
 .popular-vendors-redesign__price-label {
-  margin-top: 4px;
+  margin-top: 5px;
   color: #6b7280;
   font-size: 13px;
+  line-height: 1.35;
 }
 
 /* Webflow vendor cards: reserve two paragraph-small rows + gap so “Contact for pricing” matches priced cards */
