@@ -20,6 +20,7 @@ import { vendorLocalBusinessJsonLd } from "@/lib/json-ld";
 import { JsonLd } from "@/components/JsonLd";
 import { buildVendorWebsiteUrl } from "@/lib/vendor-website-url";
 import { VendorWebsiteLink } from "@/components/VendorWebsiteLink";
+import { SmoothScrollTo } from "@/components/SmoothScrollTo";
 import { AvailableClasses } from "@/components/instructors/AvailableClasses";
 import { VendorPhotoGrid } from "@/components/VendorPhotoGrid";
 import { directoryCcwCards } from "@/lib/instructor-catalog";
@@ -96,7 +97,9 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
   }
 
   const heroButtonClassName =
-    "vendor-profile-hero-cta btn-primary bg-secondary-2 small w-button match-header-btn mt-6 inline-block self-start text-center !bg-[#c96442] !text-white hover:!bg-[#d97757] focus-visible:!bg-[#d97757]";
+    "vendor-profile-hero-cta btn-primary bg-secondary-2 small w-button match-header-btn inline-flex items-center justify-center text-center !bg-[#c96442] !text-white hover:!bg-[#d97757] focus-visible:!bg-[#d97757]";
+  const heroSecondaryButtonClassName =
+    "vendor-profile-hero-secondary-cta btn-secondary small w-button inline-flex items-center justify-center text-center";
   const [publishedCatalog, onboardingProfile] = await Promise.all([
     getOnboardingPublicCatalog(vendor.slug),
     getVendorProfileBySlug(vendor.slug).catch(() => null),
@@ -114,6 +117,9 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
   const whatToBringItems = resolveWhatToBringItems(onboardingProfile?.what_to_bring);
   const profileCcw = publishedCatalog ? publishedCatalog.ccw : directoryCcwCards(vendor);
   const profileOther = publishedCatalog?.other ?? [];
+  const hasListedPrices = [...profileCcw, ...profileOther].some(
+    (card) => card.priceCents != null
+  );
   const galleryPhotos = [
     ...new Set(
       [
@@ -243,24 +249,39 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
                   </strong>
                 )}
               </p>
-              {vendor.acceptsBookings ? (
-                <div className="mt-6 flex items-center gap-3">
-                  <Link href={`/instructors/${vendor.slug}/book`} className={heroButtonClassName}>
-                    Book Now
-                  </Link>
-                </div>
-              ) : (
-                <div className="mt-6 flex items-center gap-3">
-                  {vendorWebsiteHeroUrl && (
+              {(vendor.acceptsBookings || vendorWebsiteHeroUrl || hasListedPrices) && (
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {vendor.acceptsBookings ? (
+                    <Link href={`/instructors/${vendor.slug}/book`} className={heroButtonClassName}>
+                      Book Now
+                    </Link>
+                  ) : vendorWebsiteHeroUrl ? (
                     <VendorWebsiteLink
                       href={vendorWebsiteHeroUrl}
                       vendorSlug={vendor.slug}
                       placement="hero"
                       className={heroButtonClassName}
                     >
-                      Visit website
+                      Visit Website
                     </VendorWebsiteLink>
-                  )}
+                  ) : null}
+                  {hasListedPrices ? (
+                    selectedTab === "about" ? (
+                      <SmoothScrollTo
+                        targetId="pricing"
+                        className={heroSecondaryButtonClassName}
+                      >
+                        View Pricing
+                      </SmoothScrollTo>
+                    ) : (
+                      <Link
+                        href={`/instructors/${vendor.slug}#pricing`}
+                        className={heroSecondaryButtonClassName}
+                      >
+                        View Pricing
+                      </Link>
+                    )
+                  ) : null}
                 </div>
               )}
             </div>
@@ -342,12 +363,14 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
                     <VendorPhotoGrid photos={galleryPhotos} vendorName={vendor.name} />
                   )}
 
-                  <AvailableClasses
-                    slug={vendor.slug}
-                    ccw={profileCcw}
-                    other={profileOther}
-                    acceptsBookings={Boolean(vendor.acceptsBookings)}
-                  />
+                  <div id="pricing" className="scroll-mt-[calc(var(--header-offset)+1.5rem)]">
+                    <AvailableClasses
+                      slug={vendor.slug}
+                      ccw={profileCcw}
+                      other={profileOther}
+                      acceptsBookings={Boolean(vendor.acceptsBookings)}
+                    />
+                  </div>
                 </section>
               )}
 

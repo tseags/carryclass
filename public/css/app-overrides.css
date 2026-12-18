@@ -1216,6 +1216,7 @@ button.btn-secondary.w-button {
 .vendor-profile-hero .vendor-profile-hero-cta.btn-primary,
 .vendor-profile-hero a.vendor-profile-hero-cta.btn-primary {
   background-color: #c96442 !important;
+  border-color: #c96442 !important;
   color: #ffffff !important;
 }
 
@@ -1224,7 +1225,27 @@ button.btn-secondary.w-button {
 .vendor-profile-hero .vendor-profile-hero-cta.btn-primary:focus-visible,
 .vendor-profile-hero a.vendor-profile-hero-cta.btn-primary:focus-visible {
   background-color: #d97757 !important;
+  border-color: #d97757 !important;
   color: #ffffff !important;
+}
+
+.vendor-profile-hero .vendor-profile-hero-secondary-cta.btn-secondary.small,
+.vendor-profile-hero a.vendor-profile-hero-secondary-cta.btn-secondary.small {
+  background: rgba(239, 238, 232, 0.08) !important;
+  color: #f3f2ed !important;
+  border: 1px solid #5a5850 !important;
+  font-size: 14px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.vendor-profile-hero .vendor-profile-hero-secondary-cta.btn-secondary.small:hover,
+.vendor-profile-hero a.vendor-profile-hero-secondary-cta.btn-secondary.small:hover,
+.vendor-profile-hero .vendor-profile-hero-secondary-cta.btn-secondary.small:focus-visible,
+.vendor-profile-hero a.vendor-profile-hero-secondary-cta.btn-secondary.small:focus-visible {
+  color: #ffffff !important;
+  border-color: #7c796f !important;
+  background: rgba(239, 238, 232, 0.14) !important;
 }
 
 .vendor-detail-tab {
