@@ -15,8 +15,8 @@ function countyListingTier(
 }
 
 /**
- * Default county listing order: pricing + approved reviews, then pricing only,
- * then everyone else. Within each tier: featured, then name A–Z.
+ * Default county listing order: featured vendors first, then pricing + approved
+ * reviews, then pricing only, then everyone else. Within each tier: name A–Z.
  * Explicit sort options (price, name) use the shared listing sorter unchanged.
  */
 export function sortCountyListingVendors(
@@ -29,12 +29,12 @@ export function sortCountyListingVendors(
   }
 
   return [...vendors].sort((a, b) => {
+    const featuredDiff = Number(b.featured ?? false) - Number(a.featured ?? false);
+    if (featuredDiff !== 0) return featuredDiff;
+
     const tierDiff =
       countyListingTier(a, reviewStats) - countyListingTier(b, reviewStats);
     if (tierDiff !== 0) return tierDiff;
-
-    const featuredDiff = Number(b.featured ?? false) - Number(a.featured ?? false);
-    if (featuredDiff !== 0) return featuredDiff;
 
     return a.name.localeCompare(b.name);
   });

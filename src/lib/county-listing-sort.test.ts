@@ -50,6 +50,34 @@ describe("sortCountyListingVendors", () => {
     ]);
   });
 
+  it("pins featured vendors ahead of non-featured vendors even with reviews or pricing", () => {
+    const sorted = sortCountyListingVendors(
+      [
+        vendor("price-and-reviews", {
+          name: "Alpha Price And Reviews",
+          priceInitial: 120,
+        }),
+        vendor("featured-no-reviews", {
+          name: "Paladin Defense Group",
+          priceInitial: 600,
+          featured: true,
+        }),
+        vendor("featured-no-price", {
+          name: "Clubb 1 Investigations LLC",
+          featured: true,
+        }),
+      ],
+      reviewStats,
+      undefined
+    );
+
+    expect(sorted.map((v) => v.id)).toEqual([
+      "featured-no-reviews",
+      "featured-no-price",
+      "price-and-reviews",
+    ]);
+  });
+
   it("delegates explicit sort options to applyListingSort", () => {
     const sorted = sortCountyListingVendors(
       [
