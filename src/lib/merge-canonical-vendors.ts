@@ -143,6 +143,9 @@ export function getRowGroupKey(
     return `force-merge:${label}`;
   }
 
+  const pinnedSlug = trimOrEmpty(vendor.profileSlug);
+  if (pinnedSlug) return `profile-slug:${pinnedSlug}`;
+
   const host = normalizeWebsiteHost(vendor.website);
   if (host) return `website:${host}`;
 
@@ -342,11 +345,12 @@ function mergeGroup(
     const only = group[0];
     const contacts = buildCountyContacts(group);
     const countiesServed = unionCountiesServed(group);
+    const pinnedSlug = trimOrEmpty(only.profileSlug);
     return applyForceMergeFieldOverrides(
       {
         ...only,
         id: canonicalId(groupKey),
-        slug: canonicalSlug(only.name, groupKey),
+        slug: pinnedSlug || canonicalSlug(only.name, groupKey),
         countiesServed: countiesServed.length > 0 ? countiesServed : only.countiesServed,
         countyContacts: contacts.length > 0 ? contacts : undefined,
       },
@@ -357,6 +361,9 @@ function mergeGroup(
   const winner = pickWinner(group);
   const countiesServed = unionCountiesServed(group);
   const contacts = buildCountyContacts(group);
+  const pinnedSlug =
+    trimOrEmpty(winner.profileSlug) ||
+    trimOrEmpty(group.find((v) => trimOrEmpty(v.profileSlug))?.profileSlug);
 
   const classTypes = unionStringArray(group, (v) => v.classTypes);
   const formats = unionStringArray(group, (v) => v.formats);
@@ -371,7 +378,7 @@ function mergeGroup(
     {
       ...winner,
       id: canonicalId(groupKey),
-      slug: canonicalSlug(winner.name, groupKey),
+      slug: pinnedSlug || canonicalSlug(winner.name, groupKey),
       countiesServed: countiesServed.length > 0 ? countiesServed : winner.countiesServed,
       classTypes: classTypes.length > 0
         ? (classTypes as Vendor["classTypes"])

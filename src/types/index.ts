@@ -63,6 +63,8 @@ export interface Vendor {
   crawlStatus?: string;
   /** When true, row is omitted from public directory pages but remains claimable. */
   hiddenFromDirectory?: boolean;
+  /** Pinned canonical slug for claimed/published listings so website/email edits cannot drift the URL. */
+  profileSlug?: string;
   createdAt: string;
 }
 

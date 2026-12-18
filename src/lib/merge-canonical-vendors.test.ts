@@ -395,6 +395,79 @@ describe("mergeCanonicalVendors", () => {
     );
   });
 
+  it("force-merges Paladin Tactical across paladin-tactical-us.com and paladintactical.com", () => {
+    const counties = [
+      "contra-costa",
+      "marin",
+      "napa",
+      "placer",
+      "solano",
+      "sonoma",
+    ] as const;
+    const rows = [
+      makeRow({
+        id: "75e0fe30-3118-4222-a00e-0727878d4c52",
+        name: "Paladin Tactical US",
+        county: "contra-costa",
+        website: "https://www.paladin-tactical-us.com",
+        description:
+          "Paladin Tactical is a Bay Area firearms training provider that offers CCW classes.",
+        phone: "707-863-1064",
+        address: "4700 Evora Rd, Concord, CA 94520",
+        city: "Concord",
+      }),
+      makeRow({
+        id: "2dc66100-e1c0-4a45-a390-299ce191443a",
+        name: "Paladin Tactical US",
+        county: "marin",
+        website: "https://www.paladin-tactical-us.com",
+        phone: "707-863-1064",
+      }),
+      makeRow({
+        id: "ff33bed5-e3fd-4580-9436-20fa0d7dec7e",
+        name: "Paladin Tactical US LLC",
+        county: "napa",
+        website: "https://paladintactical.com",
+        email: "dan@paladintactical.com",
+        phone: "707-863-1064",
+      }),
+      makeRow({
+        id: "fc936915-8ae5-4c79-abb8-786d4e3f481b",
+        name: "Paladin Tactical US",
+        county: "placer",
+        website: "https://www.paladin-tactical-us.com",
+        description:
+          "Paladin Tactical is a firearms training company serving the Bay Area with operations at United Sportsmen range in Concord, CA.",
+      }),
+      makeRow({
+        id: "2c8be2b7-1704-4cba-ba2d-01e603fdb6ab",
+        name: "Paladin Tactical US, LLC",
+        county: "solano",
+        website: "https://www.paladin-tactical-us.com",
+        email: "dan@paladin-tactical-us.com",
+        phone: "707-863-1064",
+      }),
+      makeRow({
+        id: "17c9767b-fd4a-44d3-867e-e0a1407e2710",
+        name: "Paladin Tactical US",
+        county: "sonoma",
+        website: "https://www.paladin-tactical-us.com",
+        phone: "707-863-1064",
+      }),
+    ];
+
+    const withoutOverride = mergeCanonicalVendors(rows);
+    expect(withoutOverride.length).toBeGreaterThan(1);
+
+    const merged = mergeCanonicalVendors(rows, { overrides: VENDOR_MERGE_OVERRIDES });
+    expect(merged).toHaveLength(1);
+    const v = merged[0];
+    expect(v.countiesServed.sort()).toEqual([...counties].sort());
+    expect(v.website).toBe("https://www.paladin-tactical-us.com");
+    expect(v.name).toBe("Paladin Tactical US");
+    expect(v.description?.length).toBeGreaterThan(40);
+  });
+
   it("forceSeparate keeps a row standalone even when keys collide", () => {
     const a = makeRow({
       id: "share-a",
@@ -412,6 +485,48 @@ describe("mergeCanonicalVendors", () => {
       overrides: { forceSeparate: ["share-a"] },
     });
     expect(merged).toHaveLength(2);
+  });
+
+  it("pins canonical slug to profileSlug even when website or email changes after publish", () => {
+    const claimed = makeRow({
+      id: "0e37b136-bfec-4c34-8c61-c5967dc5ced1",
+      name: "McBride's Firearms Safety & Proficiency Training",
+      county: "san-diego",
+      email: "jmcbride.odn@gmail.com",
+      website: "https://mcbridesguide.wordpress.com",
+      profileSlug: "mcbride-s-firearms-safety-proficiency-training-13d8ceb198",
+    });
+
+    expect(getRowGroupKey(claimed)).toBe(
+      "profile-slug:mcbride-s-firearms-safety-proficiency-training-13d8ceb198"
+    );
+    const merged = mergeCanonicalVendors([claimed]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].slug).toBe(
+      "mcbride-s-firearms-safety-proficiency-training-13d8ceb198"
+    );
+  });
+
+  it("keeps multi-county rows with the same profileSlug grouped even with distinct per-county emails", () => {
+    const sd = makeRow({
+      id: "row-sd",
+      name: "Multi County CCW",
+      county: "san-diego",
+      email: "sd@multi.test",
+      profileSlug: "multi-county-ccw-abcdef0123",
+    });
+    const oc = makeRow({
+      id: "row-oc",
+      name: "Multi County CCW",
+      county: "orange",
+      email: "oc@multi.test",
+      profileSlug: "multi-county-ccw-abcdef0123",
+    });
+
+    const merged = mergeCanonicalVendors([sd, oc]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].slug).toBe("multi-county-ccw-abcdef0123");
+    expect(merged[0].countiesServed.sort()).toEqual(["orange", "san-diego"]);
   });
 });
 

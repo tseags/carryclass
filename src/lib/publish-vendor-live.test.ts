@@ -182,6 +182,7 @@ describe("buildListingPatch", () => {
       logo_path: "https://cdn.example/logo.png",
       accepts_bookings: true,
       stripe_connect_account_id: "acct_test123",
+      profile_slug: "acme-training-abcdef0123",
     });
   });
 
@@ -458,5 +459,23 @@ describe("findSourceRowIdsForCanonicalSlug", () => {
     const ids = findSourceRowIdsForCanonicalSlug([a, b], canonical.slug);
     expect(ids.sort()).toEqual(["row-a", "row-b"].sort());
     expect(findSourceRowIdsForCanonicalSlug([a, b], "missing-slug")).toEqual([]);
+  });
+
+  it("still resolves source rows by pinned profileSlug after website is added", () => {
+    const row = listing({
+      id: "row-mcbride",
+      slug: "ignored",
+      name: "McBride's Firearms Safety & Proficiency Training",
+      county: "san-diego",
+      email: "jmcbride.odn@gmail.com",
+      website: "https://mcbridesguide.wordpress.com",
+      profileSlug: "mcbride-s-firearms-safety-proficiency-training-13d8ceb198",
+    });
+    expect(
+      findSourceRowIdsForCanonicalSlug(
+        [row],
+        "mcbride-s-firearms-safety-proficiency-training-13d8ceb198"
+      )
+    ).toEqual(["row-mcbride"]);
   });
 });

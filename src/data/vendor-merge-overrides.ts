@@ -33,6 +33,21 @@ export const VENDOR_MERGE_OVERRIDES: VendorMergeOverrides = {
       priceRenewal: 299,
       website: "https://www.safeinsight.net",
     },
+    {
+      // Napa row uses paladintactical.com; the rest use paladin-tactical-us.com.
+      label: "paladin-tactical-us",
+      rowIds: [
+        "75e0fe30-3118-4222-a00e-0727878d4c52", // contra-costa
+        "2dc66100-e1c0-4a45-a390-299ce191443a", // marin
+        "ff33bed5-e3fd-4580-9436-20fa0d7dec7e", // napa (alt domain)
+        "fc936915-8ae5-4c79-abb8-786d4e3f481b", // placer
+        "2c8be2b7-1704-4cba-ba2d-01e603fdb6ab", // solano
+        "17c9767b-fd4a-44d3-867e-e0a1407e2710", // sonoma
+      ],
+      website: "https://www.paladin-tactical-us.com",
+    },
   ],
+  // Product demo listing keeps website_url null so it groups on email only
+  // (see product-demo-profile.ts). No forceSeparate needed.
   forceSeparate: [],
 };

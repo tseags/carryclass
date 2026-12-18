@@ -24,6 +24,7 @@ export type CarryClassListingPublishPatch = {
   logo_path: string | null;
   accepts_bookings: boolean;
   stripe_connect_account_id: string | null;
+  profile_slug?: string | null;
 };
 
 export type BookableClassType = "initial" | "renewal";
@@ -212,7 +213,8 @@ export function buildListingPatch(
     | "address"
     | "photo_url"
     | "stripe_account_id"
-  >,
+  > &
+    Partial<Pick<VendorProfile, "slug">>,
   classTypes: VendorClassType[]
 ): CarryClassListingPublishPatch {
   const pricing = deriveClassPricing(classTypes);
@@ -236,6 +238,7 @@ export function buildListingPatch(
     logo_path: trimOrNull(profile.photo_url),
     accepts_bookings: acceptsBookingsFromStripe(stripeConnectAccountId),
     stripe_connect_account_id: stripeConnectAccountId,
+    profile_slug: trimOrNull(profile.slug),
   };
 }
 

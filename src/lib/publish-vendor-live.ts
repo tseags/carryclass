@@ -224,6 +224,7 @@ export async function syncPublishedVendorToLive(input: {
       address: resolved.address ?? null,
       phone: resolved.phone ?? null,
       email: resolved.email ?? null,
+      profile_slug: slug,
     };
     listingRowsUpdated += await updateCarryClassVendorListingRows(
       [row.id],

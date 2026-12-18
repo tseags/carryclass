@@ -640,6 +640,7 @@ function mapCarryClassVendorRow(row: Record<string, unknown>): Vendor | null {
       "hiddenFromDirectory",
       "hidden_from_directory",
     ]),
+    profileSlug: optionalString(row, ["profile_slug", "profileSlug"]),
     createdAt,
   };
 }
@@ -1415,7 +1416,7 @@ export async function updateCarryClassVendorListingRows(
   if (ids.length === 0) return 0;
 
   const table = vendorDbTable().replace(/"/g, "");
-  const idPlaceholders = ids.map((_, i) => `$${i + 12}`).join(", ");
+  const idPlaceholders = ids.map((_, i) => `$${i + 13}`).join(", ");
   const result = await prisma.$executeRawUnsafe(
     `UPDATE public."${table}"
      SET
@@ -1430,6 +1431,7 @@ export async function updateCarryClassVendorListingRows(
        logo_path = $9,
        accepts_bookings = $10,
        stripe_connect_account_id = $11,
+       profile_slug = COALESCE(NULLIF(TRIM($12), ''), profile_slug),
        updated_at = now()
      WHERE id::text IN (${idPlaceholders})`,
     patch.vendor_description,
@@ -1443,6 +1445,7 @@ export async function updateCarryClassVendorListingRows(
     patch.logo_path,
     patch.accepts_bookings,
     patch.stripe_connect_account_id,
+    patch.profile_slug ?? null,
     ...ids
   );
   return typeof result === "number" ? result : ids.length;
