@@ -346,6 +346,7 @@ export default async function VendorProfilePage({ params, searchParams }: PagePr
                     slug={vendor.slug}
                     ccw={profileCcw}
                     other={profileOther}
+                    acceptsBookings={Boolean(vendor.acceptsBookings)}
                   />
                 </section>
               )}

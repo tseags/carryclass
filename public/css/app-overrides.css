@@ -1373,6 +1373,19 @@ button.vendor-class-modal__close:hover {
   color: #1f1f1d !important;
 }
 
+a.vendor-class-modal__cta {
+  background-color: #c96442 !important;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
+a.vendor-class-modal__cta:hover,
+a.vendor-class-modal__cta:focus-visible {
+  background-color: #d97757 !important;
+  color: #ffffff !important;
+  text-decoration: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   button.vendor-class-card,
   button.vendor-class-card .vendor-class-card__title,

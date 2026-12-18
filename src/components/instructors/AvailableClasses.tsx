@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   OTHER_CLASSES_HEADING,
   OTHER_CLASSES_NOTE,
+  bookClassPath,
   classesIndexPath,
   type PublicClassCard,
 } from "@/lib/instructor-catalog";
@@ -54,10 +55,14 @@ function ClassCard({
 }
 
 function ClassDetailsModal({
+  slug,
   card,
+  acceptsBookings,
   onClose,
 }: {
+  slug: string;
   card: PublicClassCard;
+  acceptsBookings: boolean;
   onClose: () => void;
 }) {
   const titleId = useId();
@@ -147,6 +152,16 @@ function ClassDetailsModal({
             {card.subtitle || "No additional description provided."}
           </p>
         </div>
+        {acceptsBookings ? (
+          <div className="flex shrink-0 items-center justify-end border-t border-[#ebe9e2] bg-[#faf9f6] px-5 py-4 sm:px-7">
+            <Link
+              href={bookClassPath(slug, card.key)}
+              className="vendor-class-modal__cta inline-flex w-full cursor-pointer items-center justify-center rounded-xl bg-[#c96442] px-5 py-3 text-[15px] font-semibold text-white !no-underline shadow-sm transition-colors duration-150 hover:bg-[#d97757] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96442] focus-visible:ring-offset-2 sm:w-auto"
+            >
+              Book Now
+            </Link>
+          </div>
+        ) : null}
       </div>
     </div>,
     document.body
@@ -157,10 +172,12 @@ export function AvailableClasses({
   slug,
   ccw,
   other,
+  acceptsBookings = false,
 }: {
   slug: string;
   ccw: PublicClassCard[];
   other: PublicClassCard[];
+  acceptsBookings?: boolean;
 }) {
   const [selectedCard, setSelectedCard] = useState<PublicClassCard | null>(null);
   const empty = ccw.length === 0 && other.length === 0;
@@ -207,7 +224,9 @@ export function AvailableClasses({
       )}
       {selectedCard ? (
         <ClassDetailsModal
+          slug={slug}
           card={selectedCard}
+          acceptsBookings={acceptsBookings}
           onClose={() => setSelectedCard(null)}
         />
       ) : null}

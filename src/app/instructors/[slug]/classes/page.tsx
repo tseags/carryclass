@@ -60,6 +60,7 @@ export default async function InstructorClassesPage({ params }: PageProps) {
           slug={vendor.slug}
           ccw={ccw}
           other={other}
+          acceptsBookings={Boolean(vendor.acceptsBookings)}
         />
       </main>
       <Footer />

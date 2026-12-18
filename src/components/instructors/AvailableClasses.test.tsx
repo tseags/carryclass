@@ -91,4 +91,38 @@ describe("AvailableClasses", () => {
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("shows a Book Now link preselecting the class only when acceptsBookings is true", () => {
+    const { rerender } = render(
+      <AvailableClasses
+        slug="acme-ccw"
+        ccw={CCW_CARDS}
+        other={OTHER_CARDS}
+        acceptsBookings={false}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Defensive Pistol Fundamentals/i })
+    );
+    expect(
+      within(screen.getByRole("dialog")).queryByRole("link", { name: /book now/i })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <AvailableClasses
+        slug="acme-ccw"
+        ccw={CCW_CARDS}
+        other={OTHER_CARDS}
+        acceptsBookings
+      />
+    );
+    const bookLink = within(screen.getByRole("dialog")).getByRole("link", {
+      name: /book now/i,
+    });
+    expect(bookLink).toHaveAttribute(
+      "href",
+      "/instructors/acme-ccw/book?class=custom_abc12345"
+    );
+  });
 });
