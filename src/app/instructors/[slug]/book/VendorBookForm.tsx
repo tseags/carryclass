@@ -279,6 +279,12 @@ export function VendorBookForm({
     () => [...schedulingByKey.values()].some((mode) => mode === "instructor_contacts"),
     [schedulingByKey]
   );
+  const allScheduleLater = useMemo(
+    () =>
+      schedulingByKey.size > 0 &&
+      [...schedulingByKey.values()].every((mode) => mode === "instructor_contacts"),
+    [schedulingByKey]
+  );
 
   const initialIsScheduleLater =
     Boolean(initialClassKey) &&
@@ -717,7 +723,7 @@ export function VendorBookForm({
                 classTypeStepComplete ? "text-zinc-900" : "text-zinc-400"
               }`}
             >
-              {scheduleLaterMode || scheduleLaterKey
+              {allScheduleLater || scheduleLaterMode || scheduleLaterKey
                 ? "Scheduling"
                 : isInitialPick
                   ? "Pick two days & sessions"
@@ -727,7 +733,9 @@ export function VendorBookForm({
 
           {!classTypeStepComplete && (
             <p className="mt-2 text-sm leading-snug text-zinc-500">
-              Complete step 1 to see available dates and class times.
+              {allScheduleLater
+                ? `Choose a class above — ${vendorName} will reach out after booking to confirm a date and time that works for you.`
+                : "Complete step 1 to see available dates and class times."}
             </p>
           )}
 
