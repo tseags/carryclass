@@ -25,6 +25,7 @@ import {
 } from "@/lib/outreach/booking";
 import { OutreachCallPanel, type LogCallInput } from "./OutreachCallPanel";
 import { OutreachZohoThread } from "./OutreachZohoThread";
+import { AVG_CLASS_PRICE_USD, averageClassPriceUsd, formatUsd } from "@/lib/outreach/report";
 import {
   TAG_LABELS,
   formatDuration,
@@ -50,6 +51,62 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-400">{title}</h3>
       {children}
     </section>
+  );
+}
+
+function AvgMonthlyStudentsField({
+  value,
+  disabled,
+  onSave,
+}: {
+  value: number | null;
+  disabled?: boolean;
+  onSave: (value: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
+
+  useEffect(() => {
+    setDraft(value == null ? "" : String(value));
+  }, [value]);
+
+  function commit() {
+    const trimmed = draft.trim();
+    if (!trimmed) {
+      setDraft("");
+      if (value !== null) onSave(null);
+      return;
+    }
+    const next = Number(trimmed);
+    if (!Number.isFinite(next) || !Number.isInteger(next) || next < 0) {
+      setDraft(value == null ? "" : String(value));
+      return;
+    }
+    setDraft(String(next));
+    if (next === value) return;
+    onSave(next);
+  }
+
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs text-gray-500">Avg students / mo</span>
+      <input
+        type="number"
+        min={0}
+        step={1}
+        inputMode="numeric"
+        placeholder="10/mo"
+        value={draft}
+        disabled={disabled}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.currentTarget.blur();
+          }
+        }}
+        className={`${selectClass} w-[7.5rem]`}
+      />
+    </label>
   );
 }
 
@@ -333,6 +390,29 @@ export function OutreachContactDrawer({
                   className={selectClass}
                 />
               </label>
+              <AvgMonthlyStudentsField
+                value={c.avgMonthlyStudents}
+                disabled={busy === "listing"}
+                onSave={(avgMonthlyStudents) =>
+                  patchContact("listing", { avgMonthlyStudents })
+                }
+              />
+              <div>
+                <p className="mb-1 text-xs text-gray-500">Avg class price</p>
+                <p className="font-medium tabular-nums text-gray-900">
+                  {formatUsd(averageClassPriceUsd(c.priceInitial, c.priceRenewal))}
+                </p>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  {c.priceInitial == null && c.priceRenewal == null
+                    ? `No listing price · default ${formatUsd(AVG_CLASS_PRICE_USD)}`
+                    : [
+                        c.priceInitial != null ? `initial ${formatUsd(c.priceInitial)}` : null,
+                        c.priceRenewal != null ? `renewal ${formatUsd(c.priceRenewal)}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </p>
+              </div>
             </div>
           </Section>
 

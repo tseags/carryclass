@@ -8,7 +8,8 @@
  * website-contact-form ← inquiry_only; website-no-booking ← unclear/none/blank
  *
  * Sync only rewrites derived listing fields and tags. Stage, next action,
- * do-not-contact, bookingTool, starred, and activity are never touched. Curated
+ * do-not-contact, bookingTool, starred, avgMonthlyStudents, and activity are
+ * never touched. Curated
  * tags in PRESERVED_OUTREACH_TAGS (e.g. uscca) are kept when already present.
  * When bookingCapabilityLocked is set, website booking tags + capability stay put.
  */

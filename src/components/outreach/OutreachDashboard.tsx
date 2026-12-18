@@ -52,7 +52,7 @@ const VIEW_SUBTITLES: Record<ViewId, string> = {
   due: "Calls and emails due today, plus everyone in the website · no booking queue not yet called.",
   queue: "Call instructors who have a website and no booking.",
   all: "Every California CCW instructor in the directory.",
-  report: "Live totals from the calls, emails, and stages you log.",
+  report: "Live totals, conversions, and GMV pipeline from interested instructors.",
   dnc: "Instructors you've marked do not contact.",
 };
 
@@ -254,7 +254,21 @@ export function OutreachDashboard({
   }
 
   function upsertContact(updated: OutreachContactView, activities?: OutreachActivityView[]) {
-    setContacts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    setContacts((prev) =>
+      prev.map((c) => {
+        if (c.id !== updated.id) return c;
+        // PATCH responses always re-enrich prices; keep prior prices if a
+        // partial client update somehow omitted them.
+        return {
+          ...updated,
+          priceInitial: updated.priceInitial ?? c.priceInitial,
+          priceRenewal: updated.priceRenewal ?? c.priceRenewal,
+          sourceListingIds: updated.sourceListingIds?.length
+            ? updated.sourceListingIds
+            : c.sourceListingIds,
+        };
+      })
+    );
     if (!activities) return;
     const next = activities.flatMap((activity) => {
       const event = toReportEvent(updated.id, activity);
@@ -278,6 +292,38 @@ export function OutreachDashboard({
     } catch {
       setContacts((prev) =>
         prev.map((c) => (c.id === contact.id ? { ...c, starred: contact.starred } : c))
+      );
+    }
+  }
+
+  async function updateAvgMonthlyStudents(id: string, avgMonthlyStudents: number | null) {
+    const previous = contacts.find((c) => c.id === id)?.avgMonthlyStudents ?? null;
+    setContacts((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, avgMonthlyStudents } : c))
+    );
+    try {
+      const res = await fetch(`/api/outreach/contacts/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avgMonthlyStudents }),
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || `Save failed (${res.status})`);
+      }
+      const json = (await res.json()) as { contact?: OutreachContactView };
+      if (json.contact) {
+        upsertContact({
+          ...json.contact,
+          avgMonthlyStudents: json.contact.avgMonthlyStudents ?? avgMonthlyStudents,
+        });
+      }
+    } catch (e) {
+      setContacts((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, avgMonthlyStudents: previous } : c))
+      );
+      setSyncMessage(
+        e instanceof Error ? `Couldn't save students/mo: ${e.message}` : "Couldn't save students/mo."
       );
     }
   }
@@ -386,9 +432,11 @@ export function OutreachDashboard({
             {view === "report" ? (
               <OutreachReport
                 report={report}
+                contacts={contacts}
                 now={now}
                 selectedId={selectedId}
                 onOpenContact={setSelectedId}
+                onAvgMonthlyStudentsChange={updateAvgMonthlyStudents}
               />
             ) : (
               <>

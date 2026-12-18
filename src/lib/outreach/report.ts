@@ -13,8 +13,11 @@ import { dayKeyToInstant, type CallDisposition, type OutreachStageId } from "./s
  *   ones they later moved off of. Stage "called" after only a voicemail
  *   still counts as no answer.
  * No answer: contacted and never answered. Voicemail counts as no answer.
- * Interested, interested lost, not interested, claimed, and still open
- *   are where an answered person stands right now.
+ * Interested (KPI): currently interested, or a confirmed move from
+ *   interested → claimed / interested - lost. Moves from interested to
+ *   anything else are treated as a mistaken stage pick and do not count.
+ * Interested lost, not interested, claimed, and still open are where an
+ *   answered person stands right now.
  *
  * Manual stage changes to called / called_no_answer / follow_up count as
  * calls when that contact has no call activity yet (dropdown used instead
@@ -27,6 +30,7 @@ export interface OutreachReportEvent {
   type: "call" | "email" | "stage_change";
   occurredAt: string;
   disposition: CallDisposition | null;
+  fromStage: OutreachStageId | null;
   toStage: OutreachStageId | null;
 }
 
@@ -73,6 +77,10 @@ export interface OutreachReport {
   noAnswer: number;
   /** Ever answered, including people later marked do not contact. */
   conversations: number;
+  /**
+   * Funnel: currently interested, or a logged move interested → claimed /
+   * interested - lost. Other exits from interested do not count.
+   */
   interested: number;
   /** Showed interest, then decided not to move forward. */
   interestedLost: number;
@@ -157,6 +165,138 @@ export function formatRate(value: number | null): string {
   return `${Math.round(value * 100)}%`;
 }
 
+/** Default when avgMonthlyStudents is unset — matches the drawer/report placeholder. */
+export const DEFAULT_AVG_MONTHLY_STUDENTS = 10;
+/**
+ * Fallback class price when an instructor has no initial/renewal pricing listed.
+ * Also used in copy when describing the default.
+ */
+export const AVG_CLASS_PRICE_USD = 250;
+/** CarryClass take rate on GMV for revenue pipeline. */
+export const GMV_REVENUE_RATE = 0.06;
+/** CarryClass profit rate on GMV for profit pipeline. */
+export const GMV_PROFIT_RATE = 0.03;
+
+/**
+ * Average of listed initial + renewal. If only one is listed, use that.
+ * If neither is listed, fall back to {@link AVG_CLASS_PRICE_USD}.
+ */
+export function averageClassPriceUsd(
+  priceInitial: number | null | undefined,
+  priceRenewal: number | null | undefined
+): number {
+  const parts: number[] = [];
+  if (priceInitial != null && Number.isFinite(priceInitial) && priceInitial > 0) {
+    parts.push(priceInitial);
+  }
+  if (priceRenewal != null && Number.isFinite(priceRenewal) && priceRenewal > 0) {
+    parts.push(priceRenewal);
+  }
+  if (parts.length === 0) return AVG_CLASS_PRICE_USD;
+  return parts.reduce((sum, n) => sum + n, 0) / parts.length;
+}
+
+export interface GmvPipelineContact {
+  id: string;
+  displayName: string;
+  stage: OutreachStageId;
+  avgMonthlyStudents: number | null;
+  /** Listed 16hr initial price in USD, when known. */
+  priceInitial: number | null;
+  /** Listed 8hr renewal price in USD, when known. */
+  priceRenewal: number | null;
+}
+
+export interface GmvPipelineProjection {
+  /** Instructors currently in interested or claimed. */
+  interestedCount: number;
+  monthlyStudents: number;
+  monthlyGmv: number;
+  annualizedGmv: number;
+  /** 6% of GMV. */
+  monthlyRevenue: number;
+  annualizedRevenue: number;
+  /** 3% of GMV. */
+  monthlyProfit: number;
+  annualizedProfit: number;
+  instructors: Array<{
+    id: string;
+    displayName: string;
+    stage: OutreachStageId;
+    avgMonthlyStudents: number | null;
+    effectiveMonthlyStudents: number;
+    priceInitial: number | null;
+    priceRenewal: number | null;
+    /** Average of listed initial/renewal, or $250 fallback. */
+    avgClassPrice: number;
+    monthlyGmv: number;
+  }>;
+}
+
+export function resolveAvgMonthlyStudents(value: number | null | undefined): number {
+  if (value == null || !Number.isFinite(value) || value < 0) return DEFAULT_AVG_MONTHLY_STUDENTS;
+  return value;
+}
+
+export function formatUsd(amount: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/** Stages that count toward live GMV pipeline (still converting / live). */
+export const GMV_PIPELINE_STAGES = new Set<OutreachStageId>(["interested", "claimed"]);
+
+/** GMV from instructors currently interested or claimed. */
+export function projectGmvPipeline(contacts: GmvPipelineContact[]): GmvPipelineProjection {
+  const instructors = contacts
+    .filter((contact) => GMV_PIPELINE_STAGES.has(contact.stage))
+    .map((contact) => {
+      const effectiveMonthlyStudents = resolveAvgMonthlyStudents(contact.avgMonthlyStudents);
+      const avgClassPrice = averageClassPriceUsd(contact.priceInitial, contact.priceRenewal);
+      return {
+        id: contact.id,
+        displayName: contact.displayName,
+        stage: contact.stage,
+        avgMonthlyStudents: contact.avgMonthlyStudents,
+        effectiveMonthlyStudents,
+        priceInitial: contact.priceInitial,
+        priceRenewal: contact.priceRenewal,
+        avgClassPrice,
+        monthlyGmv: effectiveMonthlyStudents * avgClassPrice,
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.stage === "claimed" ? 0 : 1) - (b.stage === "claimed" ? 0 : 1) ||
+        a.displayName.localeCompare(b.displayName)
+    );
+
+  const monthlyStudents = instructors.reduce(
+    (sum, instructor) => sum + instructor.effectiveMonthlyStudents,
+    0
+  );
+  const monthlyGmv = instructors.reduce((sum, instructor) => sum + instructor.monthlyGmv, 0);
+  const annualizedGmv = monthlyGmv * 12;
+  const monthlyRevenue = monthlyGmv * GMV_REVENUE_RATE;
+  const annualizedRevenue = annualizedGmv * GMV_REVENUE_RATE;
+  const monthlyProfit = monthlyGmv * GMV_PROFIT_RATE;
+  const annualizedProfit = annualizedGmv * GMV_PROFIT_RATE;
+  return {
+    interestedCount: instructors.length,
+    monthlyStudents,
+    monthlyGmv,
+    annualizedGmv,
+    monthlyRevenue,
+    annualizedRevenue,
+    monthlyProfit,
+    annualizedProfit,
+    instructors,
+  };
+}
+
 export function toReportEvent(
   contactId: string,
   activity: {
@@ -164,6 +304,7 @@ export function toReportEvent(
     type: OutreachReportEvent["type"] | "note";
     occurredAt: string;
     disposition: CallDisposition | null;
+    fromStage?: OutreachStageId | null;
     toStage: OutreachStageId | null;
   }
 ): OutreachReportEvent | null {
@@ -174,6 +315,7 @@ export function toReportEvent(
     type: activity.type,
     occurredAt: activity.occurredAt,
     disposition: activity.disposition,
+    fromStage: activity.fromStage ?? null,
     toStage: activity.toStage,
   };
 }
@@ -312,6 +454,7 @@ export function expandStageChangesIntoCalls(events: OutreachReportEvent[]): Outr
         type: "call",
         occurredAt: event.occurredAt,
         disposition: dispositionForManualCallStage(event.toStage),
+        fromStage: null,
         toStage: null,
       });
     }
@@ -331,6 +474,31 @@ function currentOutcome(contact: ReportContact, conversation: boolean): Outreach
   return "no_answer";
 }
 
+/** Confirmed next steps after interest — not mistaken moves off interested. */
+const INTEREST_CONFIRMED_NEXT = new Set<OutreachStageId>(["claimed", "interested_lost"]);
+
+/**
+ * Interested now, or a real handoff: interested → claimed / interested - lost.
+ * Interested → follow-up (etc.) does not count — usually a wrong stage pick.
+ */
+export function wasEverInterested(
+  contact: ReportContact,
+  events: OutreachReportEvent[]
+): boolean {
+  if (contact.stage === "interested") return true;
+  for (const event of events) {
+    if (
+      event.type === "stage_change" &&
+      event.fromStage === "interested" &&
+      event.toStage &&
+      INTEREST_CONFIRMED_NEXT.has(event.toStage)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function buildOutreachReport(
   contacts: ReportContact[],
   events: OutreachReportEvent[]
@@ -348,6 +516,7 @@ export function buildOutreachReport(
 
   const contactById = new Map(contacts.map((contact) => [contact.id, contact]));
   const outcomes = emptyOutcomes();
+  let everInterested = 0;
   let silentDoNotContact = 0;
   const snapshotById = new Map<
     string,
@@ -360,6 +529,7 @@ export function buildOutreachReport(
     const conversation = hadConversation(contact, contactEvents);
     const outcome = currentOutcome(contact, conversation);
     outcomes[outcome] += 1;
+    if (conversation && wasEverInterested(contact, contactEvents)) everInterested += 1;
     if (!conversation && (contact.doNotContact || contact.stage === "do_not_contact")) {
       silentDoNotContact += 1;
     }
@@ -447,7 +617,7 @@ export function buildOutreachReport(
     contacted,
     noAnswer: outcomes.no_answer,
     conversations: contacted - outcomes.no_answer,
-    interested: outcomes.interested,
+    interested: everInterested,
     interestedLost: outcomes.interested_lost,
     notInterested: outcomes.not_interested,
     claimed: outcomes.claimed,

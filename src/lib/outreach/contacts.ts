@@ -39,7 +39,14 @@ export interface OutreachContactView {
   bookingCapabilityLocked: boolean;
   bookingTool: string | null;
   starred: boolean;
+  /** Null means the report uses the default (10/mo). */
+  avgMonthlyStudents: number | null;
+  /** Listed 16hr initial class price (USD), when known from directory data. */
+  priceInitial: number | null;
+  /** Listed 8hr renewal class price (USD), when known from directory data. */
+  priceRenewal: number | null;
   directorySlug: string | null;
+  sourceListingIds: string[];
   tags: string[];
   stage: OutreachStageId;
   nextActionAt: string | null;
@@ -60,7 +67,10 @@ export interface OutreachActivityView {
   zohoMessageId: string | null;
 }
 
-export function toContactView(c: OutreachContact): OutreachContactView {
+export function toContactView(
+  c: OutreachContact,
+  prices?: { priceInitial: number | null; priceRenewal: number | null }
+): OutreachContactView {
   return {
     id: c.id,
     displayName: c.displayName,
@@ -76,13 +86,69 @@ export function toContactView(c: OutreachContact): OutreachContactView {
     bookingCapabilityLocked: c.bookingCapabilityLocked,
     bookingTool: c.bookingTool,
     starred: c.starred,
+    avgMonthlyStudents: c.avgMonthlyStudents,
+    priceInitial: prices?.priceInitial ?? null,
+    priceRenewal: prices?.priceRenewal ?? null,
     directorySlug: c.directorySlug,
+    sourceListingIds: c.sourceListingIds,
     tags: c.tags,
     stage: c.stage,
     nextActionAt: c.nextActionAt?.toISOString() ?? null,
     lastContactedAt: c.lastContactedAt?.toISOString() ?? null,
     doNotContact: c.doNotContact,
   };
+}
+
+function parseListedPrice(raw: string | null | undefined): number | null {
+  if (raw == null) return null;
+  const cleaned = String(raw).trim().replace(/[^0-9.-]/g, "");
+  if (!cleaned || /^[.-]+$/.test(cleaned)) return null;
+  const n = Number.parseFloat(cleaned);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * First non-null initial and renewal across a contact's source listing rows.
+ */
+function pricesFromListingRows(
+  rows: Array<{ price_16hr_full: string | null; price_8hr_renewal: string | null }>
+): { priceInitial: number | null; priceRenewal: number | null } {
+  let priceInitial: number | null = null;
+  let priceRenewal: number | null = null;
+  for (const row of rows) {
+    if (priceInitial == null) priceInitial = parseListedPrice(row.price_16hr_full);
+    if (priceRenewal == null) priceRenewal = parseListedPrice(row.price_8hr_renewal);
+    if (priceInitial != null && priceRenewal != null) break;
+  }
+  return { priceInitial, priceRenewal };
+}
+
+async function listingPricesBySourceId(
+  sourceIds: string[]
+): Promise<Map<string, { price_16hr_full: string | null; price_8hr_renewal: string | null }>> {
+  const unique = [...new Set(sourceIds.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const rows = await prisma.$queryRawUnsafe<
+    Array<{ id: string; price_16hr_full: string | null; price_8hr_renewal: string | null }>
+  >(
+    `SELECT id::text AS id, price_16hr_full, price_8hr_renewal
+       FROM public.carry_class_vendor_data
+      WHERE id::text = ANY($1::text[])`,
+    unique
+  );
+  return new Map(rows.map((row) => [row.id, row]));
+}
+
+async function enrichContactsWithPrices(contacts: OutreachContact[]): Promise<OutreachContactView[]> {
+  const bySource = await listingPricesBySourceId(contacts.flatMap((c) => c.sourceListingIds));
+  return contacts.map((contact) => {
+    const listingRows = contact.sourceListingIds
+      .map((id) => bySource.get(id))
+      .filter((row): row is { price_16hr_full: string | null; price_8hr_renewal: string | null } =>
+        Boolean(row)
+      );
+    return toContactView(contact, pricesFromListingRows(listingRows));
+  });
 }
 
 export function toActivityView(a: OutreachActivity): OutreachActivityView {
@@ -102,7 +168,7 @@ export function toActivityView(a: OutreachActivity): OutreachActivityView {
 
 export async function listOutreachContacts(): Promise<OutreachContactView[]> {
   const rows = await prisma.outreachContact.findMany({ orderBy: { displayName: "asc" } });
-  return rows.map(toContactView);
+  return enrichContactsWithPrices(rows);
 }
 
 /** Calls, emails, and stage changes for the reporting view. Notes stay on the contact. */
@@ -115,6 +181,7 @@ export async function listOutreachReportEvents(): Promise<OutreachReportEvent[]>
       type: true,
       occurredAt: true,
       disposition: true,
+      fromStage: true,
       toStage: true,
     },
     orderBy: { occurredAt: "asc" },
@@ -128,6 +195,7 @@ export async function listOutreachReportEvents(): Promise<OutreachReportEvent[]>
       type: row.type,
       occurredAt: row.occurredAt.toISOString(),
       disposition: row.disposition,
+      fromStage: row.fromStage,
       toStage: row.toStage,
     });
   }
@@ -140,8 +208,9 @@ export async function getOutreachContact(id: string) {
     include: { activities: { orderBy: { occurredAt: "desc" } } },
   });
   if (!contact) return null;
+  const [view] = await enrichContactsWithPrices([contact]);
   return {
-    contact: toContactView(contact),
+    contact: view!,
     activities: contact.activities.map(toActivityView),
   };
 }
@@ -298,6 +367,7 @@ export async function updateOutreachListing(
     websiteBooking?: WebsiteBookingOption;
     bookingTool?: BookingTool | null;
     starred?: boolean;
+    avgMonthlyStudents?: number | null;
   }
 ): Promise<void> {
   const current = await loadContact(id);
@@ -306,6 +376,7 @@ export async function updateOutreachListing(
   let bookingCapabilityLocked = current.bookingCapabilityLocked;
   let bookingTool = current.bookingTool;
   let starred = current.starred;
+  let avgMonthlyStudents = current.avgMonthlyStudents;
 
   if (input.websiteBooking !== undefined) {
     if (!isWebsiteBookingOption(input.websiteBooking)) {
@@ -329,9 +400,30 @@ export async function updateOutreachListing(
     starred = input.starred;
   }
 
+  if (input.avgMonthlyStudents !== undefined) {
+    if (input.avgMonthlyStudents !== null) {
+      if (
+        typeof input.avgMonthlyStudents !== "number" ||
+        !Number.isFinite(input.avgMonthlyStudents) ||
+        !Number.isInteger(input.avgMonthlyStudents) ||
+        input.avgMonthlyStudents < 0
+      ) {
+        throw new OutreachInputError("avgMonthlyStudents must be a non-negative integer or null");
+      }
+    }
+    avgMonthlyStudents = input.avgMonthlyStudents;
+  }
+
   await prisma.outreachContact.update({
     where: { id: current.id },
-    data: { tags, bookingCapability, bookingCapabilityLocked, bookingTool, starred },
+    data: {
+      tags,
+      bookingCapability,
+      bookingCapabilityLocked,
+      bookingTool,
+      starred,
+      avgMonthlyStudents,
+    },
   });
 }
 

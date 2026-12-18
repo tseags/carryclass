@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CarryClass — LinkedIn Banner</title>
+<style>
+  @font-face { font-family: "Thicccboi"; src: url("../../carryclass-design-system/assets/THICCCBOI-Regular.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Thicccboi"; src: url("../../carryclass-design-system/assets/THICCCBOI-Medium.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Thicccboi"; src: url("../../carryclass-design-system/assets/THICCCBOI-SemiBold.woff2") format("woff2"); font-weight: 600; }
+  @font-face { font-family: "Thicccboi"; src: url("../../carryclass-design-system/assets/THICCCBOI-Bold.woff2") format("woff2"); font-weight: 700; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Thicccboi", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: #fff;
+    width: 1128px;
+  }
+
+  /* LinkedIn Page cover: 1128 x 191 */
+  .banner {
+    position: relative;
+    width: 1128px;
+    height: 191px;
+    overflow: hidden;
+    background: #e8e5dc; /* tan from the CarryClass icon */
+    color: #1c1c1a;
+  }
+
+  /* Floating photo cluster, modeled on the homepage hero:
+     three staggered columns of rounded cards drifting past the
+     top/bottom edges of the frame. No gradient — flat tan behind. */
+  .cluster {
+    position: absolute;
+    left: 22px;
+    top: -24px;
+    width: 532px;
+    height: 239px;
+    display: grid;
+    grid-template-columns: 1fr 1.12fr 1fr;
+    gap: 11px;
+    z-index: 1;
+  }
+  .col { display: flex; flex-direction: column; gap: 11px; }
+  .col--1 { transform: translateY(12px); }
+  .col--2 { transform: translateY(-14px); }
+  .col--3 { transform: translateY(26px); }
+
+  .ph {
+    border-radius: 10px;
+    overflow: hidden;
+    flex: none;
+    box-shadow: 0 10px 24px rgba(28, 28, 26, 0.20), 0 0 0 1px rgba(28, 28, 26, 0.05);
+    background: #d8d3c6;
+  }
+  .ph img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 18%; /* favor the top of each photo */
+    display: block;
+  }
+  .h-sm { height: 82px; }
+  .h-md { height: 104px; }
+  .h-lg { height: 122px; }
+  /* portrait in a short wide cell: slide the slice down to keep the face in frame */
+  .ph--face img { object-position: 50% 30%; }
+  /* over-the-shoulder range shot: keep hands + targets in frame */
+  .ph--range img { object-position: 50% 38%; }
+
+  /* Copy: pushed to the far right, flat on the tan */
+  .copy {
+    position: absolute;
+    right: 20px;
+    top: 0;
+    height: 100%;
+    width: 336px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 3;
+  }
+  .logo { width: 262px; height: auto; display: block; }
+  .tagline {
+    margin-top: 13px;
+    font-size: 20px;
+    line-height: 1.24;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #262624;
+  }
+  .tagline em { font-style: normal; color: #c96442; }
+</style>
+</head>
+<body>
+
+  <section class="banner">
+    <div class="cluster" aria-hidden="true">
+      <div class="col col--1">
+        <div class="ph h-md"><img src="../../public/images/jeferson-santu-2AZz7FXD3qI-unsplash-p-800.jpg" alt="" /></div>
+        <div class="ph h-md ph--range"><img src="../../public/images/joel-moysuh-wJMzCNY7ZkM-unsplash-p-1080.jpg" alt="" /></div>
+      </div>
+      <div class="col col--2">
+        <div class="ph h-sm ph--face"><img src="../../public/images/jeferson-santu-HmK7MVxlo9M-unsplash-p-800.jpg" alt="" /></div>
+        <div class="ph h-lg"><img src="./assets/class-photo-enhanced.jpg" alt="" /></div>
+      </div>
+      <div class="col col--3">
+        <div class="ph h-md"><img src="../../public/images/concealed-carry-fundamentals-hero.png" alt="" /></div>
+        <div class="ph h-sm"><img src="../../public/images/jay-rembert-LcAaVZXDTkI-unsplash-p-800.jpg" alt="" /></div>
+      </div>
+    </div>
+
+    <div class="copy">
+      <img class="logo" src="../../public/images/carryclass-logo.png" alt="CarryClass" />
+      <p class="tagline">Connecting Californians with<br />qualified <em>firearm instructors</em>.</p>
+    </div>
+  </section>
+
+</body>
+</html>

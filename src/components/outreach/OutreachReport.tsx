@@ -1,9 +1,15 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { OutreachContactView } from "@/lib/outreach/contacts";
 import {
+  AVG_CLASS_PRICE_USD,
   formatRate,
+  formatUsd,
+  GMV_PROFIT_RATE,
+  GMV_REVENUE_RATE,
   monthGrid,
+  projectGmvPipeline,
   rate,
   shiftMonth,
   summarizeCallDays,
@@ -18,7 +24,7 @@ import {
   todayKey,
   type CallDisposition,
 } from "@/lib/outreach/sequence";
-import { stagePill } from "./outreach-ui";
+import { selectClass, stagePill } from "./outreach-ui";
 
 const ANSWERED = "#2563EB";
 const NO_ANSWER = "#D97706";
@@ -53,14 +59,18 @@ interface Segment {
 
 export function OutreachReport({
   report,
+  contacts,
   now,
   selectedId,
   onOpenContact,
+  onAvgMonthlyStudentsChange,
 }: {
   report: OutreachReportData;
+  contacts: OutreachContactView[];
   now: Date;
   selectedId: string | null;
   onOpenContact: (id: string) => void;
+  onAvgMonthlyStudentsChange: (id: string, avgMonthlyStudents: number | null) => void;
 }) {
   const today = todayKey(now);
   const [month, setMonth] = useState(() => today.slice(0, 7));
@@ -73,6 +83,7 @@ export function OutreachReport({
     [report.days, month]
   );
   const monthSummary = useMemo(() => summarizeCallDays(monthDays), [monthDays]);
+  const gmv = useMemo(() => projectGmvPipeline(contacts), [contacts]);
   const maxCalls = monthDays.reduce((max, day) => Math.max(max, day.calls), 0);
   const selected = selectedDay ? byDay.get(selectedDay) ?? null : null;
 
@@ -88,8 +99,14 @@ export function OutreachReport({
     { key: "no_answer", label: "No answer", count: report.noAnswer, color: NO_ANSWER },
   ];
 
+  // Current-state breakdown (mutually exclusive). Interested KPI above is the funnel total.
   const decisions: Segment[] = [
-    { key: "interested", label: "Interested", count: report.interested, color: INTERESTED },
+    {
+      key: "interested",
+      label: "Interested now",
+      count: report.outcomes.interested,
+      color: INTERESTED,
+    },
     { key: "claimed", label: "Claimed", count: report.claimed, color: CLAIMED },
     { key: "open", label: "Still open", count: report.inConversation, color: STILL_OPEN },
     {
@@ -172,12 +189,121 @@ export function OutreachReport({
       </div>
 
       <section className="rounded-lg border border-gray-200 bg-gray-50 p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-gray-900">GMV pipeline</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Projection from instructors currently marked interested or claimed. Class price is the
+          average of their listed initial and renewal; if neither is listed,{" "}
+          {formatUsd(AVG_CLASS_PRICE_USD)}. Blank avg students uses 10/mo. Revenue is{" "}
+          {Math.round(GMV_REVENUE_RATE * 100)}% of GMV; profit is {Math.round(GMV_PROFIT_RATE * 100)}
+          % of GMV.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi
+            label="In pipeline"
+            hero={String(gmv.interestedCount)}
+            detail="interested + claimed"
+            accent={INTERESTED}
+          />
+          <Kpi
+            label="Students / mo"
+            hero={String(gmv.monthlyStudents)}
+            detail="across pipeline"
+            accent="#C1440E"
+          />
+          <Kpi
+            label="Monthly GMV"
+            hero={formatUsd(gmv.monthlyGmv)}
+            detail="students × avg class price"
+            accent={INTERESTED}
+          />
+          <Kpi
+            label="Annualized GMV"
+            hero={formatUsd(gmv.annualizedGmv)}
+            detail="monthly × 12"
+            accent={CLAIMED}
+          />
+          <Kpi
+            label="Monthly revenue"
+            hero={formatUsd(gmv.monthlyRevenue)}
+            detail={`${Math.round(GMV_REVENUE_RATE * 100)}% of monthly GMV`}
+            accent="#C1440E"
+          />
+          <Kpi
+            label="Annualized revenue"
+            hero={formatUsd(gmv.annualizedRevenue)}
+            detail={`${Math.round(GMV_REVENUE_RATE * 100)}% of annualized GMV`}
+            accent="#C1440E"
+          />
+          <Kpi
+            label="Monthly profit"
+            hero={formatUsd(gmv.monthlyProfit)}
+            detail={`${Math.round(GMV_PROFIT_RATE * 100)}% of monthly GMV`}
+            accent={CLAIMED}
+          />
+          <Kpi
+            label="Annualized profit"
+            hero={formatUsd(gmv.annualizedProfit)}
+            detail={`${Math.round(GMV_PROFIT_RATE * 100)}% of annualized GMV`}
+            accent={CLAIMED}
+          />
+        </div>
+        {gmv.instructors.length === 0 ? (
+          <p className="mt-4 text-sm text-gray-600">
+            No instructors currently marked interested or claimed. Move someone into the pipeline
+            to start the projection.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-gray-200 overflow-hidden rounded-xl border border-gray-200 bg-white">
+            {gmv.instructors.map((instructor) => (
+              <li
+                key={instructor.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              >
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenContact(instructor.id)}
+                    className={`text-left font-medium hover:underline ${
+                      selectedId === instructor.id ? "text-[#C1440E]" : "text-gray-900"
+                    }`}
+                  >
+                    {instructor.displayName}
+                  </button>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${stagePill(instructor.stage)}`}
+                  >
+                    {STAGE_LABELS[instructor.stage]}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <ReportAvgStudentsField
+                    value={instructor.avgMonthlyStudents}
+                    onSave={(avgMonthlyStudents) =>
+                      onAvgMonthlyStudentsChange(instructor.id, avgMonthlyStudents)
+                    }
+                  />
+                  <span className="text-sm tabular-nums text-gray-600" title={classPriceTitle(instructor)}>
+                    {formatUsd(instructor.avgClassPrice)}
+                    <span className="text-gray-400"> / class</span>
+                  </span>
+                  <span className="text-sm tabular-nums text-gray-600">
+                    {formatUsd(instructor.monthlyGmv)}
+                    <span className="text-gray-400"> / mo</span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-lg border border-gray-200 bg-gray-50 p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-gray-900">Conversions</h2>
         <p className="mt-1 text-sm text-gray-500">
           Answered means a connected call, a stage set to Called, or a reply. Changing the stage
           dropdown to Called or Called - no answer counts as a call. Voicemail counts as no answer.
-          Interested, interested - lost, and not interested are where those conversations stand
-          right now.
+          Interested in the cards above counts people still interested, plus anyone moved from
+          interested to claimed or interested - lost. The bar below is where they stand right now.
         </p>
         {report.contacted === 0 ? (
           <p className="mt-6 text-sm text-gray-600">
@@ -340,8 +466,13 @@ function Summary({
       {report.conversations > 0 && (
         <>
           {" "}
-          Of those conversations, <Strong>{report.interested}</Strong>{" "}
-          {report.interested === 1 ? "is" : "are"} interested ({formatRate(interestRate)})
+          <Strong>{report.interested}</Strong>{" "}
+          {report.interested === 1 ? "has" : "have"} shown interest ({formatRate(interestRate)})
+          {report.claimed > 0 && (
+            <>
+              , <Strong>{report.claimed}</Strong> claimed
+            </>
+          )}
           {report.interestedLost > 0 && (
             <>
               , <Strong>{report.interestedLost}</Strong> interested - lost (
@@ -359,12 +490,6 @@ function Summary({
           {report.inConversation === 1 ? "is" : "are"} still open.
         </>
       )}
-      {report.claimed > 0 && (
-        <>
-          {" "}
-          <Strong>{report.claimed}</Strong> claimed a listing.
-        </>
-      )}
       {report.silentDoNotContact > 0 && (
         <>
           {" "}
@@ -378,6 +503,74 @@ function Summary({
 
 function Strong({ children }: { children: ReactNode }) {
   return <strong className="font-semibold text-gray-900">{children}</strong>;
+}
+
+function classPriceTitle(instructor: {
+  priceInitial: number | null;
+  priceRenewal: number | null;
+  avgClassPrice: number;
+}): string {
+  const initial = instructor.priceInitial;
+  const renewal = instructor.priceRenewal;
+  if (initial == null && renewal == null) {
+    return `No listed pricing — using ${formatUsd(AVG_CLASS_PRICE_USD)} default`;
+  }
+  const parts: string[] = [];
+  if (initial != null) parts.push(`initial ${formatUsd(initial)}`);
+  if (renewal != null) parts.push(`renewal ${formatUsd(renewal)}`);
+  return `${parts.join(" · ")} → avg ${formatUsd(instructor.avgClassPrice)}`;
+}
+
+function ReportAvgStudentsField({
+  value,
+  onSave,
+}: {
+  value: number | null;
+  onSave: (value: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
+
+  useEffect(() => {
+    setDraft(value == null ? "" : String(value));
+  }, [value]);
+
+  function commit() {
+    const trimmed = draft.trim();
+    if (!trimmed) {
+      setDraft("");
+      if (value !== null) onSave(null);
+      return;
+    }
+    const next = Number(trimmed);
+    if (!Number.isFinite(next) || !Number.isInteger(next) || next < 0) {
+      setDraft(value == null ? "" : String(value));
+      return;
+    }
+    setDraft(String(next));
+    if (next === value) return;
+    onSave(next);
+  }
+
+  return (
+    <label className="flex items-center gap-2 text-sm text-gray-600">
+      <span className="sr-only">Average monthly students</span>
+      <input
+        type="number"
+        min={0}
+        step={1}
+        inputMode="numeric"
+        placeholder="10/mo"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className={`${selectClass} w-[6.5rem]`}
+      />
+      <span className="text-xs text-gray-400">students/mo</span>
+    </label>
+  );
 }
 
 function Kpi({

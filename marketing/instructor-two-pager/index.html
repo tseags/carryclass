@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CarryClass — What listing looks like (Instructor two-pager)</title>
+<style>
+@font-face{font-family:T;src:url(../../webflow-export/fonts/THICCCBOI-Regular.woff2);font-weight:400}
+@font-face{font-family:T;src:url(../../webflow-export/fonts/THICCCBOI-Medium.woff2);font-weight:500}
+@font-face{font-family:T;src:url(../../webflow-export/fonts/THICCCBOI-SemiBold.woff2);font-weight:600}
+@font-face{font-family:T;src:url(../../webflow-export/fonts/THICCCBOI-Bold.woff2);font-weight:700}
+:root{
+  --ink:#141413; --muted:#6b6a66; --soft:#9a978f; --line:#e7e3da; --line2:#ece9e2;
+  --cream:#f2efe8; --paper:#fefcf9; --page:#f7f4ee; --terra:#c96442; --terra-d:#C1440E;
+  --terra-soft:#f6e6de; --green:#2f7a4b; --green-soft:#e3f1e7; --amber:#b7791f; --amber-soft:#fbf0d3;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#e9e4da}
+body{font-family:T,"Helvetica Neue",Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:11in 8.5in;margin:0}
+.page{
+  width:11in;height:8.5in;background:var(--page);position:relative;overflow:hidden;
+  padding:.42in .5in .38in;margin:0 auto;display:flex;flex-direction:column;
+}
+.page + .page{page-break-before:always}
+@media screen{.page{margin:24px auto;box-shadow:0 12px 40px rgba(20,20,19,.18)}}
+
+/* ---------- shared ---------- */
+.logo{height:30px;width:auto;display:block}
+.logo-sm{height:22px}
+.eyebrow{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--terra-d);font-weight:700}
+.muted{color:var(--muted)} .small{font-size:10.5px;line-height:1.45}
+.caption{font-size:11px;line-height:1.45;color:var(--muted);margin-top:8px}
+.caption b{color:var(--ink);font-weight:600}
+.sec-label{display:flex;align-items:baseline;gap:10px;margin-bottom:9px}
+.sec-label h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.sec-label .n{font-size:10px;font-weight:700;letter-spacing:.12em;color:#fff;background:var(--terra);border-radius:999px;padding:3px 8px}
+.tag{font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2.5px 7px;border-radius:999px;flex:none}
+.tag.live{background:var(--green-soft);color:var(--green)} .tag.now{background:var(--terra-soft);color:var(--terra-d)}
+.tag.done{background:var(--cream);color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.shadow{box-shadow:0 1px 2px rgba(20,20,19,.05),0 10px 24px rgba(20,20,19,.08)}
+.chrome{height:28px;display:flex;align-items:center;gap:5px;padding:0 10px;background:#faf9f6;border-bottom:1px solid var(--line2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.url{flex:1;margin:0 22px;height:18px;border-radius:6px;background:#efede7;display:flex;align-items:center;justify-content:center;font-size:9px;color:#55544f;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--terra-d);color:#fff;font-weight:700;font-size:11px;border-radius:9px;padding:8px 14px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.check{width:15px;height:15px;border-radius:50%;background:var(--green);color:#fff;font-size:9px;display:inline-grid;place-items:center;flex:none;font-weight:700}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--terra);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.mini-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:8.5px;width:100%}
+.mini-cal b{font-size:8px;color:var(--soft);font-weight:600;padding:2px 0}
+.mini-cal span{padding:3.5px 0;border-radius:6px;color:#44423d;position:relative}
+.mini-cal span.has{background:#eef3ee;font-weight:700;color:var(--ink)}
+.mini-cal span.has::after{content:"";position:absolute;left:50%;bottom:1px;transform:translateX(-50%);width:3.5px;height:3.5px;border-radius:50%;background:var(--green)}
+.mini-cal span.pick{background:var(--terra);color:#fff;font-weight:700}
+.mini-cal span.off{color:#cfcabf}
+.rowline{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;padding:5px 0}
+.hr{height:1px;background:var(--line2);margin:4px 0}
+
+/* ---------- page 1 header / flow ---------- */
+.p1-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.p1-head h1{font-size:31px;line-height:1.02;letter-spacing:-.025em;font-weight:700;margin-top:8px}
+.p1-head h1 em{font-style:normal;color:var(--terra-d)}
+.p1-head .sub{font-size:12.5px;line-height:1.45;color:var(--muted);margin-top:7px;max-width:560px}
+.p1-head .sub b{color:var(--ink)}
+.head-note{text-align:right;flex:none;padding-top:4px}
+.head-note .site{font-size:11px;font-weight:700}
+.head-note .for{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.econ{margin-top:8px;font-size:11.5px;color:var(--muted)}
+.econ b{color:var(--ink)} .econ .sep{color:#cfcabf;margin:0 7px}
+
+.flow{display:flex;align-items:stretch;gap:0;margin-top:12px}
+.flow-step{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:flex-start}
+.flow-step .num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.flow-step.done .num{background:var(--green)}
+.flow-step h3{font-size:12.5px;font-weight:700}
+.flow-step p{font-size:10px;color:var(--muted);line-height:1.4;margin-top:2px}
+.flow-arrow{display:grid;place-items:center;width:26px;color:var(--terra);font-size:15px;font-weight:700;flex:none}
+
+.p1-grid{display:grid;grid-template-columns:3.55in minmax(0,1fr);gap:18px;margin-top:14px;align-content:start}
+
+/* onboarding mock */
+.steps{padding:11px 13px 10px;min-height:238px}
+.step-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;font-size:11px}
+.step-row.active{background:var(--terra-soft)}
+.step-row .lbl{font-weight:600;flex:1}
+.step-row.active .lbl{font-weight:700}
+.step-row .hint{font-size:9.5px;color:var(--muted)}
+.step-row .todo{width:15px;height:15px;border-radius:50%;border:1.5px solid #d8d2c6;flex:none}
+.prog{height:6px;background:var(--cream);border-radius:99px;margin:2px 8px 8px;overflow:hidden}
+.prog i{display:block;height:100%;width:50%;background:var(--terra);border-radius:99px}
+.onboard-foot{margin:8px 8px 2px;background:var(--cream);border-radius:9px;padding:8px 10px;font-size:10px;line-height:1.45;color:#55544f}
+.onboard-foot b{color:var(--ink)}
+
+/* checkout frames */
+.checkout-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.co{padding:11px 12px 11px;min-width:0;min-height:238px}
+.co h4{font-size:11.5px;font-weight:700;margin-bottom:8px}
+.co .frame-tag{font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:700;margin-bottom:5px}
+.opt{border:1px solid var(--line);border-radius:9px;padding:9px 9px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px}
+.opt.sel{border-color:var(--terra);background:#fdf3ee;box-shadow:0 0 0 1px var(--terra) inset}
+.opt .t{font-weight:600} .opt .d{font-size:9px;color:var(--muted);margin-top:1px;font-weight:400}
+.opt .p{font-weight:700;flex:none}
+.session{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:10px;margin-top:8px}
+.session.sel{border-color:var(--terra);background:#fdf3ee}
+.pay-total{font-size:16px;font-weight:700}
+.stripe-note{display:flex;gap:6px;align-items:center;font-size:9px;color:var(--muted);margin-top:7px;line-height:1.4}
+.lock{color:var(--green);font-weight:700}
+.ack{display:flex;gap:6px;font-size:8.8px;color:#55544f;line-height:1.4;margin-top:6px}
+.ack .box{width:11px;height:11px;border:1.5px solid var(--terra);border-radius:3px;flex:none;margin-top:1px;background:var(--terra-soft)}
+.p1-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:9px}
+.p1-foot .fine{font-size:10px;color:var(--muted)} .p1-foot .fine b{color:var(--ink)}
+.pgnum{font-size:9.5px;color:var(--soft);font-weight:600;letter-spacing:.08em}
+
+
+/* live listing strip */
+.live-strip{margin-top:9px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 14px;display:grid;grid-template-columns:1.15fr 1.5fr .95fr;gap:16px;align-items:center}
+.live-strip .who{display:flex;gap:11px;align-items:center}
+.live-strip .who .avatar{width:44px;height:44px;font-size:15px;border-radius:12px}
+.tabrow{display:flex;gap:6px;margin-bottom:7px}
+.tabrow span{font-size:9.5px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--cream);color:var(--muted)}
+.tabrow span.on{background:var(--ink);color:#fff}
+.avail{font-size:10px;padding:5px 0;border-top:1px solid var(--line2);display:flex;justify-content:space-between}
+.avail:first-of-type{border-top:none}
+.bookbox{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:10px 11px}
+
+/* ---------- page 2 ---------- */
+.p2-head{display:flex;justify-content:space-between;align-items:flex-start}
+.p2-head h1{font-size:27px;letter-spacing:-.02em;margin-top:6px}
+.p2-head h1 em{font-style:normal;color:var(--terra-d)}
+.p2-head .sub{font-size:12px;color:var(--muted);margin-top:5px}
+.p2-grid{display:grid;grid-template-columns:3.35in minmax(0,1fr);gap:18px;margin-top:14px;align-content:start}
+
+/* email postcards */
+.email{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:10px}
+.email .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.email .kind{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--terra-d)}
+.email .when{font-size:9px;color:var(--soft);font-weight:600}
+.email .subj{font-size:12px;font-weight:700;line-height:1.35}
+.email .from{font-size:9.5px;color:var(--soft);margin-top:2px}
+.email p{font-size:10.5px;line-height:1.5;color:#55544f;margin-top:6px}
+.email p b{color:var(--ink)}
+.email .linkline{font-size:10px;color:var(--terra-d);font-weight:600;margin-top:5px}
+.email.alert{border-left:3px solid var(--green)}
+
+/* dashboard mocks */
+.dash{display:grid;grid-template-columns:118px 1fr;min-height:0}
+.side{background:#fbf8f2;border-right:1px solid var(--line2);padding:11px 9px}
+.side .role{display:flex;gap:7px;align-items:center;padding:0 4px 9px;border-bottom:1px solid var(--line2);margin-bottom:8px}
+.side .role .nm{font-size:10px;font-weight:700;line-height:1.2} .side .role .rl{font-size:8.5px;color:var(--soft)}
+.navitem{font-size:10px;font-weight:500;color:#55544f;padding:5.5px 8px;border-radius:7px;margin-bottom:1px}
+.navitem.on{background:var(--terra);color:#fff;font-weight:700}
+.main{padding:12px 14px}
+.main .welcome{font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--terra-d);font-weight:700}
+.main h3{font-size:15px;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.statbox{background:var(--paper);border:1px solid var(--line2);border-radius:9px;padding:7px 9px}
+.statbox .v{font-size:15px;font-weight:700} .statbox .k{font-size:8.5px;color:var(--muted);margin-top:1px;line-height:1.3}
+.dash-row{display:grid;grid-template-columns:1.15fr 1fr;gap:8px;margin-top:8px}
+.minibox{background:var(--paper);border:1px solid var(--line2);border-radius:9px;padding:8px 10px}
+.minibox h5{font-size:10px;font-weight:700;margin-bottom:5px}
+.reg{display:flex;justify-content:space-between;align-items:center;font-size:9.5px;padding:4px 0;border-top:1px solid var(--line2)}
+.reg:first-of-type{border-top:none}
+.small-dash{padding:10px 12px}
+.small-dash .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.small-dash h4{font-size:12px;font-weight:700}
+.sess{display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:5.5px 0;border-top:1px solid var(--line2)}
+.sess:first-of-type{border-top:none}
+.sess .dt{font-weight:600} .sess .mt{color:var(--muted);font-size:9.5px}
+.p2-dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+
+.cta-strip{margin-top:auto;background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.cta-strip h3{font-size:15.5px;line-height:1.35}
+.cta-strip p{font-size:10.5px;color:#c9c5bb;margin-top:3px}
+.cta-btn{background:var(--terra);color:#fff;font-weight:700;font-size:12px;border-radius:10px;padding:11px 16px;white-space:nowrap;text-align:center}
+.cta-btn .u{display:block;font-size:9px;font-weight:500;opacity:.85;margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 ================= -->
+<section class="page">
+  <div class="p1-head">
+    <div>
+      <img class="logo" src="../../public/images/carryclass-logo.png" alt="CarryClass" />
+      <h1>Here’s what listing<br/>on CarryClass <em>looks like.</em></h1>
+      <p class="sub">Free to list. Claim your profile, set up in a few short steps, publish — <b>then students can find and book you.</b></p>
+      <p class="econ"><b>$0</b> to list <span class="sep">·</span> You keep <b>100%</b> of your class fee <span class="sep">·</span> Students pay the <b>6%</b> CarryClass fee</p>
+    </div>
+    <div class="head-note">
+      <div class="site">getcarryclass.com</div>
+      <div class="for">For CCW instructors<br/>California’s CCW class directory</div>
+    </div>
+  </div>
+
+  <!-- flow strip -->
+  <div class="flow">
+    <div class="flow-step done"><div class="num">✓</div><div><h3>Claim your profile</h3><p>Find your sheriff-listed profile and verify it’s you with a code.</p></div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step"><div class="num">2</div><div><h3>Onboard — 6 steps</h3><p>Profile, classes, schedule, and how you get paid.</p></div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step"><div class="num">3</div><div><h3>Publish</h3><p>Review once, then <b>Publish My Listing</b>. You control when.</p></div></div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step"><div class="num">4</div><div><h3>Your dashboard</h3><p>Run schedule, registrations, emails, and payouts in one place.</p></div></div>
+  </div>
+
+  <div class="p1-grid">
+    <!-- onboarding -->
+    <div>
+      <div class="sec-label"><span class="n">A</span><h2>Getting set up</h2></div>
+      <div class="card shadow steps">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0 8px 4px">
+          <span style="font-size:12px;font-weight:700">Set up your listing</span><span class="tag now">Step 3 of 6</span>
+        </div>
+        <div class="prog"><i></i></div>
+        <div class="step-row"><span class="check">✓</span><span class="lbl">Profile</span><span class="hint">Name, counties, bio, photos</span></div>
+        <div class="step-row"><span class="check">✓</span><span class="lbl">Classes</span><span class="hint">Initial · Renewal · Add-A-Gun + prices</span></div>
+        <div class="step-row active"><span class="todo" style="border-color:var(--terra);background:#fff"></span><span class="lbl">Schedule</span><span class="hint">Google Calendar, iCal, or manual</span></div>
+        <div class="step-row"><span class="todo"></span><span class="lbl">Cancellation</span><span class="hint">Pick the policy students see</span></div>
+        <div class="step-row"><span class="todo"></span><span class="lbl">Payments</span><span class="hint">Connect Stripe — or skip for now</span></div>
+        <div class="step-row"><span class="todo"></span><span class="lbl">Go Live</span><span class="hint">Review &amp; Publish My Listing</span></div>
+        <div class="onboard-foot"><b>No Stripe yet? No problem.</b> Publish listing-only, and add online booking whenever you’re ready.</div>
+      </div>
+      <p class="caption">About <b>6 short steps</b> — connect Stripe to take bookings online, or skip and list only.</p>
+    </div>
+
+    <!-- checkout -->
+    <div>
+      <div class="sec-label"><span class="n">B</span><h2>What students see when they book</h2></div>
+      <div class="checkout-grid">
+        <div class="card shadow co">
+          <div class="frame-tag">Book a class · 1</div><h4>Choose class type</h4>
+          <div class="opt sel"><div><div class="t">CCW Initial</div><div class="d">16-hour · Sat 9:00 AM</div></div><span class="p">$185</span></div>
+          <div class="opt"><div><div class="t">CCW Renewal</div><div class="d">8-hour</div></div><span class="p">$125</span></div>
+          <div class="opt"><div><div class="t">Add-A-Gun</div><div class="d">Qualification</div></div><span class="p">$50</span></div>
+          <div style="font-size:9.5px;color:var(--muted);line-height:1.45;margin-top:2px">Your class types and prices, exactly as you set them.</div>
+        </div>
+        <div class="card shadow co">
+          <div class="frame-tag">Book a class · 2</div><h4>Pick a date &amp; session</h4>
+          <div class="mini-cal">
+            <b>S</b><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b>
+            <span class="off">1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span class="has">7</span>
+            <span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span class="pick">14</span>
+            <span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span class="has">21</span>
+          </div>
+          <div class="session sel"><b>Sat, Nov 14 · 9:00 AM</b><br/><span style="color:var(--muted)">CCW Initial · Oakland range · </span><span style="color:var(--green);font-weight:700">4 spots left</span></div>
+        </div>
+        <div class="card shadow co">
+          <div class="frame-tag">Checkout · 3</div><h4>Order summary &amp; pay</h4>
+          <div class="rowline"><span>CCW Initial — Nov 14</span><b>$185.00</b></div>
+          <div class="rowline"><span class="muted">Range fee</span><span>$25.00</span></div>
+          <div class="rowline"><span class="muted">CarryClass transaction fee (6%)</span><span>$12.60</span></div>
+          <div class="hr"></div>
+          <div class="rowline"><span style="font-weight:700">Total</span><span class="pay-total">$222.60</span></div>
+          <div class="ack"><span class="box"></span><span>I agree to the Terms, Privacy Policy &amp; CCW application timing.</span></div>
+          <div class="btn" style="width:100%;margin-top:8px">Pay $222.60</div>
+          <div class="stripe-note"><span class="lock">●&nbsp;Secure</span><span>Pay securely without leaving CarryClass. Refund policy shown before payment.</span></div>
+        </div>
+      </div>
+      <p class="caption">Students <b>book and pay on CarryClass</b> — no extra links, no chasing payment. <span style="color:var(--soft)">“Book Now” appears once Stripe is connected.</span></p>
+    </div>
+  </div>
+
+
+  <div class="live-strip shadow">
+    <div class="who">
+      <div class="avatar">DM</div>
+      <div>
+        <div style="display:flex;gap:7px;align-items:center"><span style="font-size:13.5px;font-weight:700">D. Martinez Training</span><span class="tag live">Live</span></div>
+        <div class="small muted" style="margin-top:2px">Oakland · Alameda County &nbsp;★ 4.9 (27 reviews)</div>
+        <div style="font-size:9.5px;color:var(--terra-d);font-weight:600;margin-top:3px">getcarryclass.com/instructors/d-martinez</div>
+      </div>
+    </div>
+    <div>
+      <div class="tabrow"><span class="on">About</span><span>Reviews</span><span>What To Bring</span></div>
+      <div class="avail"><span><b>CCW Initial</b> · Sat, Nov 14 · 9:00 AM</span><b>$185</b></div>
+      <div class="avail"><span><b>CCW Renewal</b> · Sat, Nov 21 · 10:00 AM</span><b>$125</b></div>
+    </div>
+    <div class="bookbox">
+      <div style="font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--soft);font-weight:700">Students see</div>
+      <div style="font-size:11.5px;font-weight:700;margin:4px 0 7px">Ready when you are?</div>
+      <div class="btn" style="width:100%">Book Now</div>
+      <div style="font-size:8.8px;color:var(--muted);margin-top:5px;text-align:center">Shown once Stripe is connected</div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ================= PAGE 2 ================= -->
+<section class="page">
+  <div class="p2-head">
+    <div>
+      <img class="logo logo-sm" src="../../public/images/carryclass-logo.png" alt="CarryClass" />
+      <h1>After you’re live, <em>this runs itself.</em></h1>
+      <p class="sub">Bookings confirm automatically, students get reminded, and everything lands in one dashboard.</p>
+    </div>
+    <div class="head-note"><div class="site">Instructor dashboard</div><div class="for">Free with your listing</div></div>
+  </div>
+
+  <div class="p2-grid">
+    <!-- emails -->
+    <div>
+      <div class="sec-label"><span class="n">C</span><h2>Emails, handled for you</h2></div>
+
+      <div class="email shadow">
+        <div class="meta"><span class="kind">Booking Confirmation</span><span class="when">Sent immediately</span></div>
+        <div class="subj">You’re booked, Alex — CCW Initial on Sat, Nov 14</div>
+        <div class="from">From: CarryClass &lt;bookings@getcarryclass.com&gt;</div>
+        <p>Thanks for booking. Your spot is confirmed — <b>Sat, Nov 14 · 9:00 AM, Oakland range</b>. Confirmation #CC-2841.</p>
+        <div class="linkline">See what to bring → &nbsp;·&nbsp; Questions? Just reply to this email.</div>
+      </div>
+
+      <div class="email shadow">
+        <div class="meta"><span class="kind">Class Reminder</span><span class="when">24 hours before*</span></div>
+        <div class="subj">Reminder: your CCW Initial is on Sat, Nov 14</div>
+        <div class="from">From: CarryClass &lt;bookings@getcarryclass.com&gt;</div>
+        <p>Friendly reminder — class starts <b>9:00 AM tomorrow</b>. Arrive early and bring <b>photo ID</b>. Reply if your plans change.</p>
+      </div>
+
+      <div class="email alert shadow">
+        <div class="meta"><span class="kind" style="color:var(--green)">To you · New booking</span><span class="when">On every paid booking</span></div>
+        <div class="subj">New booking: Alex R. — CCW Initial on Nov 14</div>
+        <p>New booking on CarryClass. Student contact, class details &amp; confirmation # are included.</p>
+        <div class="linkline" style="color:var(--green)">View registrations in your dashboard →</div>
+      </div>
+
+      <p class="caption">Automatic emails <b>you configure in your dashboard</b> — confirmation, reminder, and a follow-up after class. <span style="color:var(--soft)">*Timing is yours to set (e.g. 48 hours, 1 week).</span></p>
+    </div>
+
+    <!-- dashboard -->
+    <div>
+      <div class="sec-label"><span class="n">D</span><h2>One place to run it</h2></div>
+      <div class="card shadow dash">
+        <div class="side">
+          <div class="role"><div class="avatar">DM</div><div><div class="nm">D. Martinez</div><div class="rl">Instructor</div></div></div>
+          <div class="navitem on">Overview</div>
+          <div class="navitem">My Listing</div>
+          <div class="navitem">Classes &amp; Schedule</div>
+          <div class="navitem">Registrations</div>
+          <div class="navitem">Emails</div>
+          <div class="navitem">Payments</div>
+          <div class="navitem">Settings</div>
+          <div style="margin-top:9px;font-size:8.5px;color:#C1440E;font-weight:600;line-height:1.4;padding:0 4px">Preview my listing →</div>
+        </div>
+        <div class="main">
+          <div class="welcome">Instructor dashboard</div><h3>Welcome back, Dave</h3>
+          <div class="stats">
+            <div class="statbox"><div class="v">48</div><div class="k">Total registrations via CarryClass</div></div>
+            <div class="statbox"><div class="v">12</div><div class="k">This month</div></div>
+            <div class="statbox"><div class="v">3</div><div class="k">Upcoming classes</div></div>
+            <div class="statbox"><div class="v">27</div><div class="k">Total reviews</div></div>
+          </div>
+          <div class="dash-row">
+            <div class="minibox"><h5>Next class</h5>
+              <div style="font-size:10.5px"><b>CCW Initial</b> <span class="tag live" style="margin-left:4px">8 booked</span></div>
+              <div class="small muted" style="margin-top:3px">Sat, Nov 14 · 9:00 AM<br/>Oakland range</div>
+            </div>
+            <div class="minibox"><h5>Recent registrations</h5>
+              <div class="reg"><span>Alex R. — Initial</span><span class="tag live">Paid</span></div>
+              <div class="reg"><span>Jordan T. — Renewal</span><span class="tag live">Paid</span></div>
+              <div class="reg"><span>Sam K. — Initial</span><span class="tag live">Paid</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p2-dash-grid">
+        <div class="card shadow small-dash">
+          <div class="hd"><h4>Classes &amp; Schedule</h4><span class="btn" style="padding:5px 9px;font-size:10px">+ Add class</span></div>
+          <div class="sess"><div><div class="dt">Sat, Nov 14 · CCW Initial</div><div class="mt">9:00 AM · 8 / 12 booked</div></div><span class="tag live">Live</span></div>
+          <div class="sess"><div><div class="dt">Sat, Nov 21 · CCW Renewal</div><div class="mt">10:00 AM · 3 / 10 booked</div></div><span class="tag live">Live</span></div>
+          <div class="sess"><div><div class="dt">Sat, Dec 5 · Add-A-Gun</div><div class="mt">1:00 PM · 0 / 8 booked</div></div><span class="tag done">Open</span></div>
+        </div>
+        <div class="card shadow small-dash">
+          <div class="hd"><h4>Emails</h4><span style="font-size:9.5px;color:var(--muted)">Booking notifications</span></div>
+          <div class="sess"><div><div class="dt">Booking Confirmation</div><div class="mt">Sent immediately on booking</div></div><span class="tag live">Always on</span></div>
+          <div class="sess"><div><div class="dt">Class Reminder</div><div class="mt">24 hours before class</div></div><span class="tag live">On</span></div>
+          <div class="sess"><div><div class="dt">Post-Class Follow-Up</div><div class="mt">1 day after class</div></div><span class="tag live">On</span></div>
+        </div>
+      </div>
+      <p class="caption">One <b>free instructor dashboard</b>: schedule, registrations, emails, and payouts — no separate tools to stitch together.</p>
+    </div>
+  </div>
+
+  <div class="cta-strip">
+    <div>
+      <h3>List free · Publish when ready · Connect Stripe when you want online bookings</h3>
+      <p>Claim your sheriff-listed profile and see your own dashboard in minutes.</p>
+    </div>
+    <div class="cta-btn">Create Profile →<span class="u">getcarryclass.com/for-instructors</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:8px">
+    <span style="font-size:9px;color:var(--soft)">Sample listing and booking shown for illustration.</span>
+    <span class="pgnum">CARRYCLASS · FOR INSTRUCTORS — 2 / 2</span>
+  </div>
+</section>
+
+</body>
+</html>

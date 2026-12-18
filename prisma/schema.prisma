@@ -240,6 +240,8 @@ model OutreachContact {
   bookingTool       String?
   /// Manual good-fit flag; never overwritten by directory sync.
   starred           Boolean       @default(false)
+  /// Manual estimate used for GMV pipeline; null means use the UI default (10/mo).
+  avgMonthlyStudents Int?
   directorySlug     String?
   sourceListingIds  String[]
   tags              String[]

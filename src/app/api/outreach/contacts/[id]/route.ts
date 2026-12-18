@@ -27,9 +27,10 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 }
 
 /**
- * Body: `{ stage?, nextActionDay?, websiteBooking?, bookingTool?, starred? }`
+ * Body: `{ stage?, nextActionDay?, websiteBooking?, bookingTool?, starred?, avgMonthlyStudents? }`
  * nextActionDay is "YYYY-MM-DD" or null to clear.
  * bookingTool is a known tool id or null to clear.
+ * avgMonthlyStudents is a non-negative integer or null to clear (report uses 10/mo).
  */
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   if (!(await getOutreachUserId())) return outreachNotFound();
@@ -40,6 +41,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     websiteBooking?: string;
     bookingTool?: string | null;
     starred?: boolean;
+    avgMonthlyStudents?: number | null;
   };
 
   if (body.stage !== undefined && !OUTREACH_STAGES.includes(body.stage as OutreachStageId)) {
@@ -58,6 +60,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     websiteBooking?: WebsiteBookingOption;
     bookingTool?: BookingTool | null;
     starred?: boolean;
+    avgMonthlyStudents?: number | null;
   } = {};
   if (body.websiteBooking !== undefined) {
     if (!isWebsiteBookingOption(body.websiteBooking)) {
@@ -77,6 +80,22 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     }
     listingPatch.starred = body.starred;
   }
+  if (body.avgMonthlyStudents !== undefined) {
+    if (body.avgMonthlyStudents !== null) {
+      if (
+        typeof body.avgMonthlyStudents !== "number" ||
+        !Number.isFinite(body.avgMonthlyStudents) ||
+        !Number.isInteger(body.avgMonthlyStudents) ||
+        body.avgMonthlyStudents < 0
+      ) {
+        return NextResponse.json(
+          { error: "avgMonthlyStudents must be a non-negative integer or null" },
+          { status: 400 }
+        );
+      }
+    }
+    listingPatch.avgMonthlyStudents = body.avgMonthlyStudents;
+  }
 
   try {
     if (body.stage !== undefined || nextActionAt !== undefined) {
@@ -88,7 +107,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     if (
       listingPatch.websiteBooking !== undefined ||
       listingPatch.bookingTool !== undefined ||
-      listingPatch.starred !== undefined
+      listingPatch.starred !== undefined ||
+      listingPatch.avgMonthlyStudents !== undefined
     ) {
       await updateOutreachListing(id, listingPatch);
     }
