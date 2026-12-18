@@ -22,10 +22,10 @@ function ClassCard({
       type="button"
       onClick={() => onSelect(card)}
       aria-haspopup="dialog"
-      className="vendor-class-card group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-[#ebe9e2] !bg-white px-4 py-3.5 text-left shadow-[0_1px_0_rgba(26,26,24,0.02)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[#c96442]/50 hover:shadow-[0_6px_18px_rgba(20,20,19,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96442] focus-visible:ring-offset-2 sm:gap-4 sm:px-5 sm:py-4"
+      className="vendor-class-card group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-[#ebe9e2] !bg-white px-4 py-3.5 text-left shadow-[0_1px_0_rgba(26,26,24,0.02)] transition-all duration-150 ease-out hover:-translate-y-px hover:border-[#c96442]/45 hover:shadow-[0_4px_12px_rgba(20,20,19,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c96442] focus-visible:ring-offset-2 sm:gap-4 sm:px-5 sm:py-4"
     >
       <span className="min-w-0 flex-1">
-        <span className="vendor-class-card__title block text-[15px] font-semibold leading-[1.25] text-[#1f1f1d] transition-all duration-200 ease-out group-hover:translate-x-0.5 group-hover:!text-[#c96442] group-focus-visible:translate-x-0.5 group-focus-visible:!text-[#c96442] sm:text-[16px]">
+        <span className="vendor-class-card__title block text-[20px] font-bold leading-[1.273] text-[#1f1f1d] transition-colors duration-150 ease-out group-hover:!text-[#c96442] group-focus-visible:!text-[#c96442] md:text-[22px]">
           {card.title}
         </span>
         {card.subtitle ? (
@@ -39,7 +39,7 @@ function ClassCard({
           {card.priceLabel}
         </span>
         <svg
-          className="vendor-class-card__chevron h-4 w-4 shrink-0 text-[#9b9991] transition-all duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-[#c96442] group-focus-visible:translate-x-0.5 group-focus-visible:text-[#c96442]"
+          className="vendor-class-card__chevron h-4 w-4 shrink-0 text-[#9b9991] transition-colors duration-150 ease-out group-hover:text-[#c96442] group-focus-visible:text-[#c96442]"
           viewBox="0 0 20 20"
           fill="none"
           stroke="currentColor"
@@ -175,7 +175,7 @@ export function AvailableClasses({
           Available Classes &amp; Prices
         </Link>
       </h3>
-      <div className="mt-5 space-y-3">
+      <div className="mt-5 flex flex-col gap-3">
         {empty ? (
           <article className="flex items-center justify-between gap-3 rounded-[14px] border border-[#ebe9e2] !bg-white px-4 py-3.5 sm:px-5 sm:py-4">
             <div>
@@ -198,7 +198,7 @@ export function AvailableClasses({
           <p className="mt-1 text-[14px] leading-[1.45] text-[#77766f] sm:text-[15px]">
             {OTHER_CLASSES_NOTE}
           </p>
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex flex-col gap-3">
             {other.map((card) => (
               <ClassCard key={card.key} card={card} onSelect={setSelectedCard} />
             ))}
