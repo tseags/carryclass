@@ -78,7 +78,8 @@ export async function POST(req: NextRequest) {
   }
 
   if (isNewClaim) {
-    void sendAdminInstructorFunnelEmail({
+    // Await before returning so serverless runtimes don't freeze mid-send.
+    await sendAdminInstructorFunnelEmail({
       event: "claimed",
       listingName: listing.name,
       listingSlug: listing.slug,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { sendAdminErrorAlertEmail } from "@/lib/admin-error-alert-email";
 import {
   getCalendarClasses,
   getClassTypes,
@@ -102,6 +103,17 @@ export async function GET(req: NextRequest) {
         revalidatePublishedVendorPaths(vendor.slug);
       } catch (syncError) {
         console.error("[stripe-connect/callback] bookings re-sync failed:", syncError);
+        await sendAdminErrorAlertEmail({
+          area: "stripe-connect/callback",
+          title: `Stripe Connect re-sync failed: ${vendor.name || vendor.canonical_name || vendor.slug || vendor.id}`,
+          error: syncError,
+          profileSlug: vendor.slug,
+          context: {
+            VendorId: vendor.id,
+            StripeAccountId: stripeAccountId,
+            Email: vendor.email,
+          },
+        });
         return NextResponse.redirect(
           `${baseUrl}/dashboard/vendor?stripe_error=${encodeURIComponent(
             "Stripe connected, but we could not turn on bookings. Try publishing your listing again."
@@ -115,6 +127,15 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     const redirectUri = getStripeConnectRedirectUri();
     console.error("[stripe-connect/callback]", err);
+    await sendAdminErrorAlertEmail({
+      area: "stripe-connect/callback",
+      title: "Stripe Connect OAuth callback failed",
+      error: err,
+      context: {
+        ClerkUser: userId,
+        RedirectUri: redirectUri,
+      },
+    });
 
     let message = "Could not complete Stripe connection. Please try again.";
     if (err instanceof Error) {

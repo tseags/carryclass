@@ -18,6 +18,7 @@ import type Stripe from "stripe";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { calculatePlatformServiceFeeCents } from "@/lib/booking-constants";
+import { sendAdminErrorAlertEmail } from "@/lib/admin-error-alert-email";
 import { parsePassThroughSnapshot } from "@/lib/instructor-catalog";
 import { sendBookingConfirmationEmail } from "@/lib/booking-confirmation-email";
 import { sendInstructorBookingNotificationEmail } from "@/lib/instructor-booking-notification-email";
@@ -423,6 +424,17 @@ async function sendConfirmationOnce(
         where: { id: booking.id },
         data: { confirmationEmailSentAt: null },
       });
+      await sendAdminErrorAlertEmail({
+        area: "fulfill-paid-booking",
+        title: `Student confirmation email skipped/failed: ${booking.confirmationCode ?? booking.id}`,
+        error: "sendBookingConfirmationEmail returned false",
+        context: {
+          BookingId: booking.id,
+          ConfirmationCode: booking.confirmationCode,
+          StudentEmail: booking.customerEmail,
+          VendorId: booking.vendorId,
+        },
+      });
     }
   } catch (err) {
     await prisma.booking
@@ -431,6 +443,17 @@ async function sendConfirmationOnce(
         data: { confirmationEmailSentAt: null },
       })
       .catch(() => undefined);
+    await sendAdminErrorAlertEmail({
+      area: "fulfill-paid-booking",
+      title: `Student confirmation email error: ${booking.confirmationCode ?? booking.id}`,
+      error: err,
+      context: {
+        BookingId: booking.id,
+        ConfirmationCode: booking.confirmationCode,
+        StudentEmail: booking.customerEmail,
+        VendorId: booking.vendorId,
+      },
+    });
     throw err;
   }
 }
@@ -460,6 +483,17 @@ async function sendInstructorNotificationOnce(booking: PaidBooking): Promise<voi
         data: { instructorNotificationSentAt: null },
       })
       .catch(() => undefined);
+    await sendAdminErrorAlertEmail({
+      area: "fulfill-paid-booking",
+      title: `Instructor booking alert email failed: ${booking.confirmationCode ?? booking.id}`,
+      error: err,
+      context: {
+        BookingId: booking.id,
+        ConfirmationCode: booking.confirmationCode,
+        StudentEmail: booking.customerEmail,
+        VendorId: booking.vendorId,
+      },
+    });
     throw err;
   }
 }

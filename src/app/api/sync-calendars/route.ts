@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { syncCalendarClasses } from "@/lib/onboarding-db";
 import { refreshPublishedLiveSchedules } from "@/lib/publish-vendor-live";
+import { sendAdminErrorAlertEmail } from "@/lib/admin-error-alert-email";
+import { runOpsFunnelWatchdog } from "@/lib/ops-funnel-watchdog";
 import ICAL from "ical.js";
 import { Resend } from "resend";
 import { getStripe } from "@/lib/stripe";
@@ -52,7 +54,15 @@ export async function GET(req: NextRequest) {
       console.error("[sync-calendars] recurring roll failed", error);
       return { vendors: 0, errors: 1 };
     });
-    return NextResponse.json({ synced: 0, recurring });
+    const watchdog = await runWatchdogSafe();
+    if (recurring.errors > 0) {
+      await sendAdminErrorAlertEmail({
+        area: "sync-calendars",
+        title: `Daily schedule refresh had ${recurring.errors} error(s)`,
+        context: { VendorsProcessed: recurring.vendors, Errors: recurring.errors },
+      });
+    }
+    return NextResponse.json({ synced: 0, recurring, watchdog });
   }
 
   const results: Array<{
@@ -106,7 +116,39 @@ export async function GET(req: NextRequest) {
     return { vendors: 0, errors: 1 };
   });
 
-  return NextResponse.json({ synced: vendors.length, results, recurring });
+  const syncErrors = results.filter((r) => r.status === "error");
+  if (syncErrors.length > 0 || recurring.errors > 0) {
+    await sendAdminErrorAlertEmail({
+      area: "sync-calendars",
+      title: `Daily calendar sync had ${syncErrors.length + recurring.errors} error(s)`,
+      context: {
+        CalendarSyncErrors: syncErrors.length,
+        RecurringRollErrors: recurring.errors,
+      },
+      items: syncErrors.map((r) => ({
+        label: `Vendor ${r.vendorId}`,
+        detail: r.error ?? "Calendar sync failed",
+      })),
+    });
+  }
+
+  const watchdog = await runWatchdogSafe();
+
+  return NextResponse.json({ synced: vendors.length, results, recurring, watchdog });
+}
+
+async function runWatchdogSafe() {
+  try {
+    return await runOpsFunnelWatchdog();
+  } catch (error) {
+    console.error("[sync-calendars] ops watchdog failed", error);
+    await sendAdminErrorAlertEmail({
+      area: "ops/watchdog",
+      title: "Ops funnel watchdog crashed during daily cron",
+      error,
+    });
+    return { ok: false, checkedPublishedVendors: 0, issues: [], alertSent: false };
+  }
 }
 
 async function fetchIcalEvents(url: string): Promise<CalendarEvent[]> {

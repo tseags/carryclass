@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { sendAdminErrorAlertEmail } from "@/lib/admin-error-alert-email";
 import { sendAdminInstructorFunnelEmail } from "@/lib/admin-instructor-funnel-email";
 import { sendInstructorWelcomeEmail } from "@/lib/instructor-welcome-email";
 import {
@@ -53,6 +54,17 @@ export async function POST(req: NextRequest) {
       const message =
         error instanceof Error ? error.message : "Failed to sync listing for publish";
       console.error("[onboarding/step/6] publish sync failed:", error);
+      await sendAdminErrorAlertEmail({
+        area: "onboarding/step/6",
+        title: `Publish sync failed: ${vendor.name || vendor.canonical_name || vendor.slug}`,
+        error,
+        profileSlug: vendor.slug,
+        context: {
+          VendorId: vendor.id,
+          Email: vendor.email,
+          ClerkUser: userId,
+        },
+      });
       return NextResponse.json({ error: message }, { status: 500 });
     }
 
@@ -65,35 +77,69 @@ export async function POST(req: NextRequest) {
 
     if (firstPublish) {
       const listingName = vendor.name || vendor.canonical_name || vendor.slug;
-      void sendAdminInstructorFunnelEmail({
-        event: "published",
-        listingName,
-        listingSlug: vendor.slug,
-        instructorEmail: vendor.email,
-        instructorPhone: vendor.phone,
-        county: vendor.county,
-        clerkUserId: userId,
-      }).catch((err) => {
-        console.error("[onboarding/step/6] admin notify failed", err);
-      });
+      const notifications: Array<Promise<unknown>> = [
+        sendAdminInstructorFunnelEmail({
+          event: "published",
+          listingName,
+          listingSlug: vendor.slug,
+          instructorEmail: vendor.email,
+          instructorPhone: vendor.phone,
+          county: vendor.county,
+          clerkUserId: userId,
+        }).catch((err) => {
+          console.error("[onboarding/step/6] admin notify failed", err);
+        }),
+      ];
 
       if (vendor.email?.trim()) {
         const hasScheduleLaterClasses = classTypesForWelcome
           .filter((t) => t.is_active)
           .some((t) => t.scheduling_mode === "instructor_contacts");
-        void sendInstructorWelcomeEmail({
-          vendorId: vendor.id,
-          instructorName: vendor.name,
-          instructorEmail: vendor.email,
-          listingSlug: vendor.slug,
-          listingName,
-          vanitySlug,
-          stripeAccountId: vendor.stripe_account_id,
-          hasScheduleLaterClasses,
-        }).catch((err) => {
-          console.error("[onboarding/step/6] instructor welcome failed", err);
-        });
+        notifications.push(
+          sendInstructorWelcomeEmail({
+            vendorId: vendor.id,
+            instructorName: vendor.name,
+            instructorEmail: vendor.email,
+            listingSlug: vendor.slug,
+            listingName,
+            vanitySlug,
+            stripeAccountId: vendor.stripe_account_id,
+            hasScheduleLaterClasses,
+          })
+            .then(async (sent) => {
+              if (!sent) {
+                await sendAdminErrorAlertEmail({
+                  area: "onboarding/step/6",
+                  title: `Instructor welcome email failed: ${listingName}`,
+                  error: "sendInstructorWelcomeEmail returned false",
+                  profileSlug: vendor.slug,
+                  context: {
+                    VendorId: vendor.id,
+                    Recipient: vendor.email,
+                    VanitySlug: vanitySlug,
+                  },
+                });
+              }
+            })
+            .catch(async (err) => {
+              console.error("[onboarding/step/6] instructor welcome failed", err);
+              await sendAdminErrorAlertEmail({
+                area: "onboarding/step/6",
+                title: `Instructor welcome email threw: ${listingName}`,
+                error: err,
+                profileSlug: vendor.slug,
+                context: {
+                  VendorId: vendor.id,
+                  Recipient: vendor.email,
+                  VanitySlug: vanitySlug,
+                },
+              });
+            })
+        );
       }
+
+      // Await before returning so serverless runtimes don't freeze mid-send.
+      await Promise.allSettled(notifications);
     }
   }
 
