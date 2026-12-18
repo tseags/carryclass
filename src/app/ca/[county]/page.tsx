@@ -385,7 +385,7 @@ export default async function CountyPage({ params, searchParams }: PageProps) {
                       vendor={vendor}
                       listingReviews={listingReviewStats.get(vendor.id) ?? null}
                       servedCounty={displayName}
-                      showFeaturedBadge={Boolean(vendor.featured)}
+                      showFeaturedBadge={false}
                     />
                   ))}
                 </div>
