@@ -20,7 +20,7 @@ export const OTHER_CLASSES_HELPER =
 export const CHECKOUT_FEES_HELPER =
   "Fees you already charge, such as range, ammo, or targets. These are added on top of your class price. Students pay them at checkout and you keep the full amount. Every class also has the 6% CarryClass transaction fee on the class price. That fee is separate and is not taken out of these.";
 
-export const PLATFORM_FEE_LINE_LABEL = "CarryClass transaction fee (6%, non-refundable)";
+export const PLATFORM_FEE_LINE_LABEL = "Transaction fee (6%, non-refundable)";
 
 export const POSSIBLE_RANGE_FEE_NOTICE =
   "Range fees are not included at checkout. Bring cash or card (some ranges are cash-only) — fees vary by range.";
