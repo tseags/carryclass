@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { sendAdminErrorAlertEmail } from "@/lib/admin-error-alert-email";
 import { sendAdminInstructorFunnelEmail } from "@/lib/admin-instructor-funnel-email";
 import { sendInstructorWelcomeEmail } from "@/lib/instructor-welcome-email";
@@ -92,13 +92,15 @@ export async function POST(req: NextRequest) {
       ];
 
       if (vendor.email?.trim()) {
+        const user = await currentUser().catch(() => null);
+        const instructorFirstName = user?.firstName?.trim() || null;
         const hasScheduleLaterClasses = classTypesForWelcome
           .filter((t) => t.is_active)
           .some((t) => t.scheduling_mode === "instructor_contacts");
         notifications.push(
           sendInstructorWelcomeEmail({
             vendorId: vendor.id,
-            instructorName: vendor.name,
+            instructorName: instructorFirstName,
             instructorEmail: vendor.email,
             listingSlug: vendor.slug,
             listingName,

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const authMock = vi.fn();
+const currentUserMock = vi.fn();
 const getVendorProfileMock = vi.fn();
 const getClassTypesMock = vi.fn();
 const getCalendarClassesMock = vi.fn();
@@ -14,6 +15,7 @@ const sendAdminErrorAlertEmailMock = vi.fn();
 
 vi.mock("@clerk/nextjs/server", () => ({
   auth: authMock,
+  currentUser: currentUserMock,
 }));
 
 vi.mock("@/lib/onboarding-db", () => ({
@@ -65,6 +67,7 @@ describe("POST /api/onboarding/step/6", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMock.mockResolvedValue({ userId: "user_1" });
+    currentUserMock.mockResolvedValue({ firstName: "Tom" });
     getVendorProfileMock.mockResolvedValue({
       id: "vendor_1",
       slug: "paladin-defense-group-5195cb82fd",
@@ -120,9 +123,28 @@ describe("POST /api/onboarding/step/6", () => {
     expect(sendInstructorWelcomeEmailMock).toHaveBeenCalledWith(
       expect.objectContaining({
         vendorId: "vendor_1",
+        instructorName: "Tom",
         instructorEmail: "paladindefensegroup@gmail.com",
+        listingName: "Paladin Defense Group",
         vanitySlug: "paladin",
         hasScheduleLaterClasses: true,
+      })
+    );
+  });
+
+  it("passes null instructorName when Clerk user has no firstName instead of the business name", async () => {
+    currentUserMock.mockResolvedValue({ firstName: null });
+    sendAdminInstructorFunnelEmailMock.mockResolvedValue(true);
+    sendInstructorWelcomeEmailMock.mockResolvedValue(true);
+
+    const { POST } = await import("./route");
+    const res = await POST(postPublish());
+
+    expect(res.status).toBe(200);
+    expect(sendInstructorWelcomeEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instructorName: null,
+        listingName: "Paladin Defense Group",
       })
     );
   });
