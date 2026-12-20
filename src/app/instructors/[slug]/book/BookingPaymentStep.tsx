@@ -81,10 +81,17 @@ export type BookingPaymentSummary = {
 type Props = {
   clientSecret: string;
   summary: BookingPaymentSummary;
+  /** CCW checkout only — other classes skip the application-timing checkbox. */
+  requireApplicationAck: boolean;
   onBack: () => void;
 };
 
-export function BookingPaymentStep({ clientSecret, summary, onBack }: Props) {
+export function BookingPaymentStep({
+  clientSecret,
+  summary,
+  requireApplicationAck,
+  onBack,
+}: Props) {
   return (
     <CheckoutElementsProvider
       stripe={getStripeBrowser()}
@@ -96,16 +103,22 @@ export function BookingPaymentStep({ clientSecret, summary, onBack }: Props) {
         },
       }}
     >
-      <PaymentLayout summary={summary} onBack={onBack} />
+      <PaymentLayout
+        summary={summary}
+        requireApplicationAck={requireApplicationAck}
+        onBack={onBack}
+      />
     </CheckoutElementsProvider>
   );
 }
 
 function PaymentLayout({
   summary,
+  requireApplicationAck,
   onBack,
 }: {
   summary: BookingPaymentSummary;
+  requireApplicationAck: boolean;
   onBack: () => void;
 }) {
   const checkoutState = useCheckoutElements();
@@ -113,7 +126,8 @@ function PaymentLayout({
   const [expressState, setExpressState] = useState<"pending" | "ready" | "none">("pending");
   const [legalAcked, setLegalAcked] = useState(false);
   const [applicationAcked, setApplicationAcked] = useState(false);
-  const acknowledgmentsComplete = legalAcked && applicationAcked;
+  const acknowledgmentsComplete =
+    legalAcked && (!requireApplicationAck || applicationAcked);
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-10">
@@ -212,17 +226,19 @@ function PaymentLayout({
                   .
                 </span>
               </label>
-              <label className={ACK_LABEL_CLASS}>
-                <input
-                  type="checkbox"
-                  checked={applicationAcked}
-                  onChange={(e) => setApplicationAcked(e.target.checked)}
-                  className={ACK_CHECKBOX_CLASS}
-                />
-                <span className="text-xs leading-relaxed text-zinc-700">
-                  {APPLICATION_ACK_LABEL}
-                </span>
-              </label>
+              {requireApplicationAck ? (
+                <label className={ACK_LABEL_CLASS}>
+                  <input
+                    type="checkbox"
+                    checked={applicationAcked}
+                    onChange={(e) => setApplicationAcked(e.target.checked)}
+                    className={ACK_CHECKBOX_CLASS}
+                  />
+                  <span className="text-xs leading-relaxed text-zinc-700">
+                    {APPLICATION_ACK_LABEL}
+                  </span>
+                </label>
+              ) : null}
               <div className={expressState === "none" ? "hidden" : "block"}>
                 <ExpressCheckoutElement
                   onReady={(event) => {

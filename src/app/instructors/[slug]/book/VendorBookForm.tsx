@@ -20,6 +20,7 @@ import {
   validateInitialPair,
   type CartSessionLike,
 } from "@/lib/booking-cart";
+import { requiresCcwApplicationAck } from "@/lib/booking-acknowledgments";
 import { BookingPaymentStep } from "./BookingPaymentStep";
 
 export type BookClassChoice = {
@@ -569,9 +570,13 @@ export function VendorBookForm({
       : cartSessions
           .map((s) => `${sessionTitle(s)}: ${formatSessionDateLong(s)} · ${formatSessionTime(s)}`)
           .join(" · ");
+    const bookedClassTypes = scheduleLaterKey
+      ? [scheduleLaterKey]
+      : cartSessions.map((s) => s.classType);
     return (
       <BookingPaymentStep
         clientSecret={paymentClientSecret}
+        requireApplicationAck={requiresCcwApplicationAck(bookedClassTypes)}
         onBack={() => {
           setPaymentClientSecret(null);
           setError(null);
